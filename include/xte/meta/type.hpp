@@ -2,11 +2,11 @@
 #	define DETAIL_XTE_HEADER_META_TYPE
 
 namespace xte {
-	template<typename arg_type>
-	using type = arg_type;
+	template<typename simple_type>
+	using type = simple_type;
 
-	template<typename class_type, typename type>
-	using member_type = type class_type::*;
+	template<typename class_type, typename simple_type>
+	using member_type = simple_type class_type::*;
 }
 
 #endif
