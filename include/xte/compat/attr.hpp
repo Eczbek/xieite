@@ -5,6 +5,8 @@
 #	include "../detect/feature.hpp"
 #	include "../detect/lang.hpp"
 #
+#	define XTE_ATTR(ID_SEQ, ...) DETAIL_XTE_ATTR ID_SEQ##__VA_ARGS__()
+#
 #	if XTE_LANG(CPP, >=, 2011)
 #		define XTE_ATTR_ALIGN(...) alignas(__VA_ARGS__)
 #	elif XTE_LANG(C, >=, 2011)
@@ -132,11 +134,7 @@
 #		define XTE_ATTR_NO_UNIQUE_ADDR
 #	endif
 #
-#	if XTE_LANG(CPP, >=, 2017)
-#		define XTE_ATTR_NOEX noexcept(true)
-#	elif XTE_LANG_CPP
-#		define XTE_ATTR_NOEX throw()
-#	elif XTE_COMPILER_MSVC
+#	if XTE_COMPILER_MSVC
 #		define XTE_ATTR_NOEX __declspec(nothrow)
 #	elif XTE_COMPILER_GCC || XTE_COMPILER_CLANG
 #		if XTE_LANG(C, >=, 2023)
@@ -285,4 +283,7 @@
 #	else
 #		define XTE_ATTR_VISIBLE(NAME)
 #	endif
+#
+#	define DETAIL_XTE_ATTR(...) __VA_OPT__(XTE_ATTR_##__VA_ARGS__ DETAIL_XTE_ATTR_)
+#	define DETAIL_XTE_ATTR_(...) __VA_OPT__(XTE_ATTR_##__VA_ARGS__ DETAIL_XTE_ATTR)
 #endif
