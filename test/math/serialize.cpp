@@ -131,7 +131,7 @@ static_assert(xte::parse_number<int>("+") == 0);
 static_assert(xte::parse_number<int>("-") == 0);
 static_assert(xte::parse_number<int>("123.456") == 123);
 static_assert(xte::parse_number<int>("123abc") == 123);
-#if XTE_HAS_INT_8
+#if XTE_HAS_INT8
 static_assert(xte::parse_number<xte::u8>("256") == 0);
 static_assert(xte::parse_number<xte::u8>("256", 10, {}, false) == 25);
 static_assert(xte::parse_number<xte::i8>("128") == -128);

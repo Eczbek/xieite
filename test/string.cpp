@@ -164,22 +164,22 @@ static_assert(([] {
 
 static_assert(([] {
 	xte::string a = "abc";
-	a.insert_string(0, "xyz");
+	a.insert(0, "xyz");
 	return a == "xyzabc";
 })());
 static_assert(([] {
 	xte::string a = "abc";
-	a.insert_string(1, "xyz");
+	a.insert(1, "xyz");
 	return a == "axyzbc";
 })());
 static_assert(([] {
 	xte::string a = "abc";
-	a.insert_string(2, "xyz");
+	a.insert(2, "xyz");
 	return a == "abxyzc";
 })());
 static_assert(([] {
 	xte::string a = "abc";
-	a.insert_string(3, "xyz");
+	a.insert(3, "xyz");
 	return a == "abcxyz";
 })());
 
@@ -208,7 +208,7 @@ static_assert(([] {
 
 static_assert(([] {
 	xte::string a = "abc";
-	a.append_string("xyz");
+	a.append("xyz");
 	return a == "abcxyz";
 })());
 

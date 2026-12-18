@@ -42,7 +42,7 @@ namespace xte::literal::numbers {
 		return static_cast<short>(x);
 	}
 
-#	if XTE_HAS_INT_PTR
+#	if XTE_HAS_INTPTR
 	[[nodiscard]] constexpr auto operator""_uptr(unsigned long long x) noexcept {
 		return static_cast<xte::uptr>(x);
 	}
@@ -100,7 +100,7 @@ namespace xte::literal::numbers {
 		return static_cast<char32_t>(x);
 	}
 
-#	if XTE_HAS_INT_8
+#	if XTE_HAS_INT8
 	[[nodiscard]] constexpr xte::u8 operator""_u8(unsigned long long x) noexcept {
 		return static_cast<xte::u8>(x);
 	}
@@ -109,7 +109,7 @@ namespace xte::literal::numbers {
 		return static_cast<xte::i8>(x);
 	}
 #	endif
-#	if XTE_HAS_INT_16
+#	if XTE_HAS_INT16
 	[[nodiscard]] constexpr xte::u16 operator""_u16(unsigned long long x) noexcept {
 		return static_cast<xte::u16>(x);
 	}
@@ -118,7 +118,7 @@ namespace xte::literal::numbers {
 		return static_cast<xte::i16>(x);
 	}
 #	endif
-#	if XTE_HAS_INT_32
+#	if XTE_HAS_INT32
 	[[nodiscard]] constexpr xte::u32 operator""_u32(unsigned long long x) noexcept {
 		return static_cast<xte::u32>(x);
 	}
@@ -127,7 +127,7 @@ namespace xte::literal::numbers {
 		return static_cast<xte::i32>(x);
 	}
 #	endif
-#	if XTE_HAS_INT_64
+#	if XTE_HAS_INT64
 	[[nodiscard]] constexpr xte::u64 operator""_u64(unsigned long long x) noexcept {
 		return static_cast<xte::u64>(x);
 	}
@@ -136,7 +136,7 @@ namespace xte::literal::numbers {
 		return static_cast<xte::i64>(x);
 	}
 #	endif
-#	if XTE_HAS_INT_128
+#	if XTE_HAS_INT128
 	template<char... digits>
 		requires (sizeof...(digits) > 0)
 	[[nodiscard]] consteval xte::u128 operator""_u128() noexcept {

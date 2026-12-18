@@ -26,14 +26,14 @@
 #	include <utility>
 
 namespace DETAIL_XTE::eval {
-#	if XTE_HAS_INT_128
+#	if XTE_HAS_INT128
 	using unsigned_type = xte::u128;
 	using signed_type = xte::i128;
 #	else
 	using unsigned_type = unsigned long long;
 	using signed_type = long long;
 #	endif
-#	if XTE_HAS_FLOAT_128
+#	if XTE_HAS_FLOAT128
 	using float_type = xte::f128;
 #	else
 	using float_type = long double;

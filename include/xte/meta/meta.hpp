@@ -30,7 +30,7 @@ namespace xte::meta {
 		if (!std::meta::can_substitute(^^xte::class_type_of, { info })) {
 			throw std::meta::exception("reflection does not represent member pointer or member pointer type", info);
 		}
-		return std::meta::substitute(^^xte::class_type_of, { info });
+		return std::meta::dealias(std::meta::substitute(^^xte::class_type_of, { info }));
 	};
 
 	[[nodiscard]] consteval std::meta::info member_type_of(std::meta::info info) noexcept(false) {
@@ -40,7 +40,7 @@ namespace xte::meta {
 		if (!std::meta::can_substitute(^^xte::member_type_of, { info })) {
 			throw std::meta::exception("reflection does not represent member pointer or member pointer type", info);
 		}
-		return std::meta::substitute(^^xte::member_type_of, { info });
+		return std::meta::dealias(std::meta::substitute(^^xte::member_type_of, { info }));
 	};
 
 	[[nodiscard]] consteval bool is_complete_class_type(std::meta::info info) noexcept {
@@ -87,326 +87,593 @@ namespace xte::meta {
 		return std::meta::return_type_of(info);
 	}
 
-	[[nodiscard]] consteval xte::string_view name_of(std::meta::info info) noexcept(false) {
-		static constexpr unsigned int ctx_none = 0b0000;
-		static constexpr unsigned int ctx_prefix = 0b0001;
-		static constexpr unsigned int ctx_postfix = 0b0010;
-		static constexpr unsigned int ctx_parent = 0b0100;
-		static constexpr unsigned int ctx_func = 0b1000;
-		return xte::string_view(std::define_static_string(([](this auto name_of, std::meta::info info, unsigned int ctx) -> xte::string {
-			if (info == ^^::) {
-				return "::";
+	consteval bool has_reserved_identifier(std::meta::info info) noexcept {
+		if (!std::meta::has_identifier(info)) {
+			return false;
+		}
+		xte::string_view name = std::meta::identifier_of(info);
+		return ((name[0] == '_')
+				&& (!std::meta::has_parent(info)
+					|| std::meta::is_namespace(std::meta::parent_of(info))
+					|| ((name.size() > 1)
+						&& xte::string_view("ABCDEFGHIJKLMNOPQRSTUVWXYZ").contains(name[1]))))
+			|| name.contains("__");
+	}
+
+	consteval bool is_closure_type(std::meta::info info) noexcept {
+		static constexpr auto ctx = std::meta::access_context::unchecked();
+		if (!std::meta::is_class_type(info)
+			|| std::meta::is_aggregate_type(info)
+			|| (std::meta::bases_of(info, ctx).size() > 0)
+			|| std::meta::is_final(info))
+		{
+			return false;
+		}
+#	ifdef __clang__
+		return std::meta::extract<xte::type<bool()>*>(std::meta::substitute(
+			^^decltype([]<typename _> static {
+				xte::string_view name = __PRETTY_FUNCTION__;
+				return name.substr(name.find("= ") + 2).starts_with("(lambda ");
+			})::operator(),
+			{ info }
+		))();
+#	elifdef __GNUC__
+		return !std::meta::has_template_arguments(info)
+			&& std::meta::extract<xte::type<bool()>*>(std::meta::substitute(
+				^^decltype([]<typename> static {
+					return xte::string_view(__PRETTY_FUNCTION__).ends_with(")>]");
+				})::operator(),
+				{ info }
+			))();
+#	else
+		bool found_call_op = false;
+		bool deleted_copy_assign = true;
+		bool found_move_assign = false;
+		for (std::meta::info member_info : std::meta::members_of(info, ctx)) {
+			if (std::meta::is_copy_assignment(member_info)) {
+				if (!std::meta::is_deleted(member_info)) {
+					deleted_copy_assign = false;
+				}
+			} else if (std::meta::is_move_assignment(member_info)) {
+				found_move_assign = true;
+			} else if (!std::meta::is_default_constructor(member_info)
+				&& !std::meta::is_copy_constructor(member_info)
+				&& !std::meta::is_move_constructor(member_info)
+				&& !std::meta::is_destructor(member_info))
+			{
+				if ((std::meta::is_operator_function(member_info)
+						|| std::meta::is_operator_function_template(member_info))
+					&& (std::meta::operator_of(member_info) == std::meta::op_parentheses))
+				{
+					if (found_call_op) {
+						return false;
+					}
+					found_call_op = true;
+					if (!std::meta::is_public(member_info)) {
+						return false;
+					}
+					if (std::meta::is_default_constructible_type(info)
+						&& !std::meta::is_template(member_info)
+						&& (!std::meta::parameters_of(member_info).size()
+							|| !std::meta::is_explicit_object_parameter(std::meta::parameters_of(member_info)[0]))
+#		if defined(__GNUC__) || defined(__clang__)
+						&& !(std::meta::is_static_member(member_info)
+							|| !std::meta::is_vararg_function(member_info)) // unimplemented
+#		endif
+						&& !std::meta::extract<xte::type<bool()>*>(std::meta::substitute(
+						^^decltype([]<typename closure_type, typename func_type> static -> bool {
+							using func_ptr_type = xte::drop_cvref_func<func_type>*;
+							return requires([:^^int(func_ptr_type) noexcept:]& f) {
+								{ f(std::declval<closure_type>()) } noexcept;
+								{ f(std::declval<closure_type const>()) } noexcept;
+								{ f(std::declval<closure_type&>()) } noexcept;
+								{ f(std::declval<closure_type const&>()) } noexcept;
+								{ +std::declval<closure_type>() } noexcept -> std::same_as<func_ptr_type>;
+								{ +std::declval<closure_type const>() } noexcept -> std::same_as<func_ptr_type>;
+								{ +std::declval<closure_type&>() } noexcept -> std::same_as<func_ptr_type>;
+								{ +std::declval<closure_type const&>() } noexcept -> std::same_as<func_ptr_type>;
+							};
+						})::operator(),
+						{ std::meta::remove_cvref(info), std::meta::type_of(member_info) }
+					))()) {
+						return false;
+					}
+				} else if (std::meta::is_conversion_function_template(member_info)) {
+					return false;
+				} else if (std::meta::is_private(member_info)) {
+					if (std::meta::is_nonstatic_data_member(member_info)
+						&& std::meta::is_rvalue_reference_type(std::meta::type_of(member_info)))
+					{
+						return false;
+					}
+				} else if (std::meta::has_identifier(member_info)
+					&& !xte::meta::has_reserved_identifier(member_info))
+				{
+					return false;
+				}
+				continue;
 			}
-			xte::string parent_name;
-			if (~ctx & ctx_parent) {
-				auto parent = info;
-				while (std::meta::has_parent(parent)) {
-					parent = std::meta::parent_of(parent);
-					if (parent == ^^::) {
+			if (!std::meta::is_defaulted(member_info)) {
+				return false;
+			}
+		}
+		return deleted_copy_assign != found_move_assign;
+#	endif
+	}
+
+	consteval xte::string_view name_of(std::meta::info info) noexcept {
+		struct name_of {
+			static consteval xte::string targs_of(std::meta::info inst_info) noexcept {
+				xte::string targ_names;
+				for (std::meta::info targ_info : std::meta::template_arguments_of(inst_info)) {
+					if (targ_names.size()) {
+						targ_names += ", ";
+					}
+					targ_names += xte::meta::name_of(targ_info);
+				}
+				return "<" + targ_names + ">";
+			}
+			static consteval xte::string parms_of(std::meta::info func_info) noexcept {
+				xte::string parm_names;
+				for (std::meta::info parm_info : std::meta::parameters_of(func_info)) {
+					if (parm_names.size()) {
+						parm_names += ", ";
+					}
+					parm_names += name_of::type(xte::meta::type_of(parm_info));
+				}
+				if (std::meta::is_vararg_function(func_info)) {
+					if (parm_names.size()) {
+						parm_names += ", ";
+					}
+					parm_names += "...";
+				}
+				return "(" + parm_names + ")";
+			}
+			static consteval xte::string quals_of(std::meta::info func_info) noexcept {
+				xte::string qual_names;
+				if (std::meta::is_const(func_info)) {
+					qual_names += " const";
+				}
+				if (std::meta::is_volatile(func_info)) {
+					qual_names += " volatile";
+				}
+				xte::string ref_name;
+				if (std::meta::is_lvalue_reference_qualified(func_info)) {
+					ref_name = "&";
+				} else if (std::meta::is_rvalue_reference_qualified(func_info)) {
+					ref_name = "&&";
+				}
+				if (!qual_names.size() && ref_name.size()) {
+					qual_names += " ";
+				}
+				return qual_names + ref_name;
+			}
+			static consteval xte::string func(std::meta::info func_info) noexcept {
+				std::meta::info class_info = std::meta::has_parent(func_info) ? std::meta::parent_of(func_info) : ^^::;
+				if (std::meta::has_template_arguments(class_info)) {
+					class_info = std::meta::template_of(class_info);
+				}
+				xte::string targ_names;
+				xte::string parm_names;
+				xte::string qual_names;
+				bool is_template = std::meta::is_template(func_info);
+				if (!is_template) {
+					parm_names = name_of::parms_of(func_info);
+					qual_names = name_of::quals_of(func_info);
+				}
+				if (std::meta::has_template_arguments(func_info)) {
+					targ_names = name_of::targs_of(func_info);
+					func_info = std::meta::template_of(func_info);
+				}
+				xte::string func_name;
+				if (std::meta::is_constructor(func_info) || std::meta::is_constructor_template(func_info)) {
+					func_name = std::meta::has_identifier(class_info) ? xte::string(std::meta::identifier_of(class_info)) : "<constructor>";
+				} else if (std::meta::is_destructor(func_info)) {
+					func_name = std::meta::has_identifier(class_info) ? ("~" + xte::string(std::meta::identifier_of(class_info))) : "<destructor>";
+				} else if (std::meta::is_conversion_function(func_info)) {
+					std::meta::info return_type_info = std::meta::return_type_of(func_info);
+					xte::string simple_type_name;
+					if (std::meta::is_lvalue_reference_type(return_type_info)) {
+						simple_type_name = "&";
+					} else if (std::meta::is_rvalue_reference_type(return_type_info)) {
+						simple_type_name = "&&";
+					}
+					return_type_info = std::meta::remove_reference(return_type_info);
+					while (true) {
+						if (std::meta::is_array_type(return_type_info) || std::meta::is_function_type(return_type_info)) {
+							simple_type_name.prepend("[:^^" + name_of::type(return_type_info) + ":]");
+							break;
+						}
+						if (std::meta::is_volatile_type(return_type_info)) {
+							simple_type_name.prepend(" volatile");
+							return_type_info = std::meta::remove_volatile(return_type_info);
+							continue;
+						}
+						if (std::meta::is_const_type(return_type_info)) {
+							simple_type_name.prepend(" const");
+							return_type_info = std::meta::remove_const(return_type_info);
+							continue;
+						}
+						if (std::meta::is_pointer_type(return_type_info)) {
+							simple_type_name.prepend("*");
+							return_type_info = std::meta::remove_pointer(return_type_info);
+							continue;
+						}
+						if (std::meta::is_member_pointer_type(return_type_info)) {
+							simple_type_name.prepend(name_of::type(xte::meta::class_type_of(return_type_info)) + "::*");
+							return_type_info = std::meta::dealias(xte::meta::member_type_of(return_type_info));
+							if (!std::meta::is_function_type(return_type_info)) {
+								simple_type_name.prepend(" ");
+							}
+							continue;
+						}
+						simple_type_name.prepend(name_of::type(return_type_info));
 						break;
 					}
-					parent_name = name_of(parent, ctx_parent) + "::" + parent_name;
-				}
-			}
-			auto tmpl_args_of = [&](std::meta::info info) -> xte::string {
-				xte::string arg_list;
-				for (auto arg : std::meta::template_arguments_of(info)) {
-					if (arg_list.size()) {
-						arg_list += ", ";
+					func_name = "operator " + simple_type_name;
+				} else if (std::meta::is_conversion_function_template(func_info)) {
+					func_name = "operator ";
+				} else if (std::meta::is_operator_function(func_info) || std::meta::is_operator_function_template(func_info)) {
+					auto op = std::meta::operator_of(func_info);
+					func_name = "operator";
+					switch (op) {
+						case std::meta::op_new:
+						case std::meta::op_delete:
+						case std::meta::op_array_new:
+						case std::meta::op_array_delete:
+						case std::meta::op_co_await:
+							func_name += " ";
+						default:;
 					}
-					arg_list += name_of(arg, ctx_none);
-				}
-				return "<" + arg_list + ">";
-			};
-			auto func_name_of = [&](std::meta::info info, unsigned int ctx) -> xte::string {
-				xte::string name;
-				if (std::meta::is_template(info)) {
-					if (~ctx & ctx_parent) {
-						name = "<...>";
-					}
+					func_name += std::meta::symbol_of(op);
+				} else if (std::meta::is_literal_operator(func_info) || std::meta::is_literal_operator_template(func_info)) {
+					func_name = "operator\"\"" + xte::string(std::meta::identifier_of(func_info));
 				} else {
-					for (auto parm : std::meta::parameters_of(info)) {
-						if (name.size()) {
-							name += ", ";
+					func_name = std::meta::identifier_of(func_info);
+				}
+				if (is_template) {
+					func_name += "<...>";
+				} else {
+					func_name += targ_names + parm_names + qual_names;
+				}
+				return name_of::scope_of(func_info) + func_name;
+			}
+			static consteval xte::string type(std::meta::info type_info) noexcept {
+				xte::string extent_name;
+				if (std::meta::is_lvalue_reference_type(type_info)) {
+					extent_name = "&";
+				} else if (std::meta::is_rvalue_reference_type(type_info)) {
+					extent_name = "&&";
+				}
+				type_info = std::meta::remove_reference(type_info);
+				while (true) {
+					if (std::meta::is_array_type(type_info)) {
+						if (extent_name.size() && (extent_name.back() != ']')) {
+							extent_name = "(" + extent_name + ")";
 						}
-						name += name_of(xte::meta::type_of(parm), ctx_none);
-					}
-					if (std::meta::is_vararg_function(info)) {
-						if (name.size()) {
-							name += ", ";
+						extent_name += "[";
+						if (std::meta::is_bounded_array_type(type_info)) {
+							extent_name += xte::stringify_number(std::meta::extent(type_info));
 						}
-						name += "...";
+						extent_name += "]";
+						type_info = std::meta::remove_extent(type_info);
+						continue;
 					}
-					name = "(" + name + ")";
-					if (std::meta::has_template_arguments(info) && !std::meta::is_conversion_function(info)) {
-						name = tmpl_args_of(info) + name;
+					if (std::meta::is_volatile_type(type_info)) {
+						extent_name.prepend(" volatile");
+						type_info = std::meta::remove_volatile(type_info);
+						continue;
 					}
-				}
-				if (ctx & (ctx_parent | ctx_func)) {
-					auto parent = std::meta::has_parent(info) ? std::meta::parent_of(info) : ^^::;
-					if (std::meta::has_template_arguments(parent)) {
-						parent = std::meta::template_of(parent);
+					if (std::meta::is_const_type(type_info)) {
+						extent_name.prepend(" const");
+						type_info = std::meta::remove_const(type_info);
+						continue;
 					}
-					if (std::meta::is_constructor(info) || std::meta::is_constructor_template(info)) {
-						name = std::meta::identifier_of(parent) + name;
-					} else if (std::meta::is_destructor(info)) {
-						name = "~" + xte::string(std::meta::identifier_of(parent)) + name;
-					} else if (std::meta::is_conversion_function(info)) {
-						name = "operator " + name_of(std::meta::return_type_of(info), ctx_none) + name;
-					} else if (std::meta::is_conversion_function_template(info)) {
-						name = "operator " + name;
-					} else if (std::meta::is_operator_function(info) || std::meta::is_operator_function_template(info)) {
-						auto op = std::meta::operator_of(info);
-						name = "operator" + ([&] -> xte::string {
-							switch (op) {
-								case std::meta::op_new:
-								case std::meta::op_delete:
-								case std::meta::op_array_new:
-								case std::meta::op_array_delete:
-								case std::meta::op_co_await:
-									return " ";
-								default:
-									return "";
-							}
-						})() + std::meta::symbol_of(op) + name;
-					} else if (auto named = std::meta::has_template_arguments(info) ? std::meta::template_of(info) : info; std::meta::is_literal_operator(info) || std::meta::is_literal_operator_template(info)) {
-						name = "operator\"\"" + xte::string(std::meta::identifier_of(named)) + name;
-					} else {
-						name = std::meta::identifier_of(named) + name;
+					if (std::meta::is_pointer_type(type_info)) {
+						extent_name.prepend("*");
+						type_info = std::meta::remove_pointer(type_info);
+						continue;
 					}
-					name = parent_name + name;
-				}
-				if (std::meta::is_const(info)) {
-					name += " const";
-				}
-				if (std::meta::is_volatile(info)) {
-					name += " volatile";
-				}
-				if (std::meta::is_lvalue_reference_qualified(info)) {
-					if (!std::meta::is_const(info) && !std::meta::is_volatile(info)) {
-						name += " ";
+					if (std::meta::is_member_pointer_type(type_info)) {
+						extent_name.prepend(name_of::type(xte::meta::class_type_of(type_info)) + "::*");
+						type_info = std::meta::dealias(xte::meta::member_type_of(type_info));
+						if (!std::meta::is_function_type(type_info)) {
+							extent_name.prepend(" ");
+						}
+						continue;
 					}
-					name += "&";
-				} else if (std::meta::is_rvalue_reference_qualified(info)) {
-					if (!std::meta::is_const(info) && !std::meta::is_volatile(info)) {
-						name += " ";
+					if (std::meta::is_function_type(type_info)) {
+						if (extent_name.size()) {
+							extent_name = "(" + extent_name + ")";
+						}
+						extent_name += name_of::parms_of(type_info);
+						type_info = std::meta::return_type_of(type_info);
+						continue;
 					}
-					name += "&&";
+					break;
 				}
-				if ((~ctx & ctx_parent) && std::meta::is_noexcept(info)) {
-					name += " noexcept";
-				}
-				if ((~ctx & ctx_parent) && !std::meta::is_template(info) && !std::meta::is_constructor(info) && !std::meta::is_destructor(info) && ((~ctx & ctx_func) || !std::meta::is_conversion_function(info))) {
-					name = name_of(std::meta::return_type_of(info), ctx_none) + ((ctx & ctx_func) ? xte::string(" ") : "") + name;
-				}
-				return (ctx & ctx_prefix) ? ("(" + name + ")") : name;
-			};
-			if (std::meta::is_function(info) || std::meta::is_function_template(info)) {
-				return func_name_of(info, ctx | ctx_func);
+				return ([&] -> xte::string {
+					if (std::meta::has_template_arguments(type_info)) {
+						return xte::string(std::meta::identifier_of(std::meta::template_of(type_info))) + name_of::targs_of(type_info);
+					}
+					if (std::meta::has_identifier(type_info)) {
+						return name_of::scope_of(type_info) + std::meta::identifier_of(type_info);
+					}
+					if (type_info == ^^void) {
+						return "void";
+					}
+					if (type_info == ^^bool) {
+						return "bool";
+					}
+					if (type_info == ^^unsigned char) {
+						return "unsigned char";
+					}
+					if (type_info == ^^signed char) {
+						return "signed char";
+					}
+					if (type_info == ^^unsigned short) {
+						return "unsigned short";
+					}
+					if (type_info == ^^short) {
+						return "short";
+					}
+					if (type_info == ^^unsigned int) {
+						return "unsigned int";
+					}
+					if (type_info == ^^int) {
+						return "int";
+					}
+					if (type_info == ^^unsigned long) {
+						return "unsigned long";
+					}
+					if (type_info == ^^long) {
+						return "long";
+					}
+					if (type_info == ^^unsigned long long) {
+						return "unsigned long long";
+					}
+					if (type_info == ^^long long) {
+						return "long long";
+					}
+					if (type_info == ^^char) {
+						return "char";
+					}
+					if (type_info == ^^wchar_t) {
+						return "wchar_t";
+					}
+					if (type_info == ^^char8_t) {
+						return "char8_t";
+					}
+					if (type_info == ^^char16_t) {
+						return "char16_t";
+					}
+					if (type_info == ^^char32_t) {
+						return "char32_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::uz)) {
+						return "std::size_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::iz)) {
+						return "std::make_signed_t<std::size_t>";
+					}
+					if (type_info == std::meta::dealias(^^xte::uptrdiff)) {
+						return "std::make_unsigned_t<std::ptrdiff_t>";
+					}
+					if (type_info == std::meta::dealias(^^xte::iptrdiff)) {
+						return "std::ptrdiff_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::umax)) {
+						return "std::uintmax_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::imax)) {
+						return "std::intmax_t";
+					}
+#	if XTE_HAS_INTPTR
+					if (type_info == std::meta::dealias(^^xte::uptr)) {
+						return "std::uintptr_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::iptr)) {
+						return "std::intptr_t";
+					}
+#	endif
+#	if XTE_HAS_INT8
+					if (type_info == std::meta::dealias(^^xte::u8)) {
+						return "std::uint8_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::i8)) {
+						return "std::int8_t";
+					}
+#	endif
+#	if XTE_HAS_INT16
+					if (type_info == std::meta::dealias(^^xte::u16)) {
+						return "std::uint16_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::i16)) {
+						return "std::int16_t";
+					}
+#	endif
+#	if XTE_HAS_INT32
+					if (type_info == std::meta::dealias(^^xte::u32)) {
+						return "std::uint32_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::i32)) {
+						return "std::int32_t";
+					}
+#	endif
+#	if XTE_HAS_INT64
+					if (type_info == std::meta::dealias(^^xte::u64)) {
+						return "std::uint64_t";
+					}
+					if (type_info == std::meta::dealias(^^xte::i64)) {
+						return "std::int64_t";
+					}
+#	endif
+					if (type_info == ^^float) {
+						return "float";
+					}
+					if (type_info == ^^double) {
+						return "double";
+					}
+					if (type_info == ^^long double) {
+						return "long double";
+					}
+#	if XTE_HAS_FLOAT16
+					if (type_info == ^^decltype(0.0f16)) {
+						return "std::float16_t";
+					}
+#	endif
+#	if XTE_HAS_FLOAT32
+					if (type_info == ^^decltype(0.0f32)) {
+						return "std::float32_t";
+					}
+#	endif
+#	if XTE_HAS_FLOAT64
+					if (type_info == ^^decltype(0.0f64)) {
+						return "std::float64_t";
+					}
+#	endif
+#	if XTE_HAS_FLOAT128
+					if (type_info == ^^decltype(0.0f128)) {
+						return "std::float128_t";
+					}
+#	endif
+#	if XTE_HAS_BFLOAT16
+					if (type_info == ^^decltype(0.0bf16)) {
+						return "std::bfloat16_t";
+					}
+#	endif
+					if (type_info == ^^decltype(nullptr)) {
+						return "std::nullptr_t";
+					}
+					if (type_info == ^^decltype(^^::)) {
+						return "std::meta::info";
+					}
+					if (std::meta::is_class_type(type_info) || std::meta::is_union_type(type_info)) {
+						return name_of::scope_of(type_info) + (xte::meta::is_closure_type(type_info) ? xte::string("<lambda>") : "<unnamed>");
+					}
+					if (std::meta::is_unsigned_type(type_info)) {
+						return "unsigned " + xte::string(std::meta::display_string_of(std::meta::make_signed(type_info)));
+					}
+					return xte::string(std::meta::display_string_of(type_info));
+				})() + extent_name;
 			}
-			if (std::meta::has_template_arguments(info)) {
-				return parent_name + name_of(std::meta::template_of(info), ctx | ctx_parent) + tmpl_args_of(info);
-			}
-			if (std::meta::has_identifier(info)) {
-				return parent_name + xte::string(std::meta::identifier_of(info)) + ((std::meta::is_template(info) && (~ctx & ctx_parent)) ? xte::string("<...>") : "");
-			}
-			if (std::meta::is_namespace(info)) {
-				return parent_name + "<anonymous>";
-			}
-			if (std::meta::is_type(info)) {
-				if (std::meta::is_lvalue_reference_type(info)) {
-					return name_of(std::meta::remove_reference(info), ctx_prefix) + "&";
-				}
-				if (std::meta::is_rvalue_reference_type(info)) {
-					return name_of(std::meta::remove_reference(info), ctx_prefix) + "&&";
-				}
-				if (std::meta::is_unbounded_array_type(info)) {
-					xte::string name = name_of(std::meta::remove_extent(info), ctx | ctx_prefix) + "[]";
-					return (ctx & ctx_prefix) ? ("(" + name + ")") : name;
-				}
-				if (std::meta::is_array_type(info)) {
-					xte::string name = name_of(std::meta::remove_extent(info), ctx | ctx_prefix) + "[" + name_of(std::meta::reflect_constant(std::meta::extent(info)), ctx_none) + "]";
-					return (ctx & ctx_prefix) ? ("(" + name + ")") : name;
-				}
-				if (std::meta::is_volatile_type(info)) {
-					return name_of(std::meta::remove_volatile(info), ctx) + " volatile";
-				}
-				if (std::meta::is_const_type(info)) {
-					return name_of(std::meta::remove_const(info), ctx) + " const";
-				}
-				if (std::meta::is_pointer_type(info)) {
-					xte::string name = name_of(std::meta::remove_pointer(info), ctx | ctx_prefix) + "*";
-					return (ctx & ctx_postfix) ? ("(" + name + ")") : name;
-				}
-				if (std::meta::is_function_type(info)) {
-					return func_name_of(info, ctx);
-				}
-				if (std::meta::is_member_function_pointer_type(info)) {
-					return "(" + func_name_of(xte::meta::member_type_of(info), ctx) + ") " + name_of(xte::meta::class_type_of(info), ctx) + "::*";
-				}
-				if (info == ^^void) {
-					return "void";
-				}
-				if (info == ^^bool) {
-					return "bool";
-				}
-				if (info == ^^char) {
-					return "char";
-				}
-				if (info == ^^unsigned char) {
-					return "unsigned char";
-				}
-				if (info == ^^signed char) {
-					return "signed char";
-				}
-				if (info == ^^wchar_t) {
-					return "wchar_t";
-				}
-				if (info == ^^char8_t) {
-					return "char8_t";
-				}
-				if (info == ^^char16_t) {
-					return "char16_t";
-				}
-				if (info == ^^char32_t) {
-					return "char32_t";
-				}
-				if (info == ^^unsigned short) {
-					return "unsigned short";
-				}
-				if (info == ^^short) {
-					return "short";
-				}
-				if (info == ^^unsigned int) {
-					return "unsigned int";
-				}
-				if (info == ^^int) {
-					return "int";
-				}
-				if (info == ^^unsigned long) {
-					return "unsigned long";
-				}
-				if (info == ^^long) {
-					return "long";
-				}
-				if (info == ^^unsigned long long) {
-					return "unsigned long long";
-				}
-				if (info == ^^long long) {
-					return "long long";
-				}
-#	ifdef __SIZEOF_INT128__
-				if (info == std::meta::dealias(^^xte::u128)) {
-					return "unsigned __int128";
-				}
-				if (info == std::meta::dealias(^^xte::i128)) {
-					return "__int128";
-				}
-#	endif
-				if (info == ^^float) {
-					return "float";
-				}
-				if (info == ^^double) {
-					return "double";
-				}
-				if (info == ^^long double) {
-					return "long double";
-				}
-#	ifdef __STDCPP_FLOAT16_T__
-				if (info == ^^decltype(0.0f16)) {
-					return "std::float16_t";
-				}
-#	endif
-#	ifdef __STDCPP_FLOAT32_T__
-				if (info == ^^decltype(0.0f32)) {
-					return "std::float32_t";
-				}
-#	endif
-#	ifdef __STDCPP_FLOAT64_T__
-				if (info == ^^decltype(0.0f64)) {
-					return "std::float64_t";
-				}
-#	endif
-#	ifdef __STDCPP_FLOAT128_T__
-				if (info == ^^decltype(0.0f128)) {
-					return "std::float128_t";
-				}
-#	endif
-#	ifdef __STDCPP_BFLOAT16_T__
-				if (info == ^^decltype(0.0bf16)) {
-					return "std::bfloat16_t";
-				}
-#	endif
-				if (info == ^^decltype(nullptr)) {
-					return "std::nullptr_t";
-				}
-				if (info == ^^decltype(^^::)) {
-					return "std::meta::info";
-				}
-				return parent_name + ((std::meta::is_class_type(info) && std::ranges::all_of(
-					std::meta::members_of(info, std::meta::access_context::unchecked()),
-					[](std::meta::info member) {
-						return std::meta::is_nonstatic_data_member(member)
-							|| ((std::meta::is_operator_function(member) || std::meta::is_operator_function_template(member))
-								&& (std::meta::operator_of(member) == std::meta::op_parentheses));
+			static consteval xte::string scope_of(std::meta::info info) noexcept {
+				if (std::meta::has_parent(info)) {
+					if (std::meta::info parent_info = std::meta::parent_of(info); parent_info != ^^::) {
+						return (std::meta::is_function(parent_info) ? name_of::func(parent_info) : xte::string(xte::meta::name_of(parent_info))) + "::";
 					}
-				)) ? xte::string("<lambda>") : "<unnamed>");
+				}
+				return "";
 			}
-			if (std::meta::is_value(info) || std::meta::is_object(info)) {
+			static consteval xte::string value(std::meta::info value_info) noexcept {
 				return std::meta::extract<xte::type<xte::string()>*>(std::meta::substitute(
-					xte::meta::members_of(^^decltype([]<auto name_of, auto value, unsigned int ctx> static -> xte::string {
-						static constexpr auto type = std::meta::remove_cv(std::meta::type_of(std::meta::reflect_constant(value)));
-						if constexpr (type == ^^bool) {
-							return value ? "true" : "false";
-						} else if constexpr (xte::is_char<typename[:type:]>) {
-							return xte::escape(value);
-						} else if constexpr (xte::is_arithmetic<typename[:type:]>) {
-							return xte::stringify_number(value);
-						} else if constexpr (std::meta::is_pointer_type(type) || (type == ^^decltype(nullptr))) {
+					^^decltype([]<auto value_info> static -> xte::string {
+						static constexpr auto type_info = std::meta::remove_cv(std::meta::type_of(value_info));
+						if constexpr (type_info == ^^bool) {
+							return [:value_info:] ? "true" : "false";
+						} else if constexpr (xte::is_char<typename[:type_info:]>) {
+							return xte::escape([:value_info:]);
+						} else if constexpr (xte::is_arithmetic<typename[:type_info:]>) {
+							return xte::stringify_number([:value_info:]);
+						} else if constexpr (std::meta::is_pointer_type(type_info) || (type_info == ^^decltype(nullptr))) {
 							return "nullptr";
-						} else if constexpr (std::meta::is_reflection_type(type)) {
-							xte::string name = "^^" + name_of(value, ctx_postfix);
-							return (ctx & ctx_postfix) ? ("(" + name + ")") : name;
-						} else if constexpr (std::meta::is_enum_type(type)) {
-							template for (constexpr auto member : std::define_static_array(std::meta::enumerators_of(type))) {
-								if constexpr ([:member:] == value) {
-									return name_of(member, ctx_none);
+						} else if constexpr (std::meta::is_reflection_type(type_info)) {
+							xte::string info_name = xte::meta::name_of([:value_info:]);
+							return "^^" + ((std::meta::is_value([:value_info:]) && std::meta::is_reflection_type(std::meta::type_of([:value_info:]))) ? ("(" + info_name + ")") : info_name);
+						} else if constexpr (std::meta::is_enum_type(type_info)) {
+							xte::string type_name = name_of::type(type_info);
+							template for (constexpr std::meta::info member_info : std::define_static_array(std::meta::enumerators_of(type_info))) {
+								if constexpr ([:value_info:] == [:member_info:]) {
+									return type_name + "::" + std::meta::identifier_of(member_info);
 								}
 							}
-							return name_of(type, ctx_prefix) + "{" + xte::stringify_number(std::to_underlying(value)) + "}";
-						} else {
+							return type_name + "{" + xte::stringify_number(std::to_underlying([:value_info:])) + "}";
+						} else if constexpr (std::meta::is_array_type(type_info)) {
+							xte::string item_names;
+							template for (constexpr auto&& item : [:value_info:]) {
+								if (item_names.size()) {
+									item_names += ", ";
+								}
+								if constexpr (std::meta::is_array_type(std::meta::remove_reference(^^decltype(item)))) {
+									item_names += name_of::value(std::meta::reflect_constant_array(item));
+								} else {
+									item_names += name_of::value(std::meta::reflect_constant(item));
+								}
+							}
+							return "{" + item_names + "}";
+						} else if constexpr (std::meta::is_class_type(type_info) || std::meta::is_union_type(type_info)) {
 							xte::string member_names;
-							template for (constexpr auto member : std::define_static_array(xte::meta::nonstatic_data_members_of(type))) {
+							template for (constexpr std::meta::info member_info : std::define_static_array(xte::meta::nonstatic_data_members_of(type_info))) {
 								if (member_names.size()) {
 									member_names += ", ";
 								}
-								if constexpr (using member_type = [:std::meta::type_of(member):]; std::is_array_v<member_type>) {
-									member_names += ([]<typename type, xte::uz size>(this auto name_of_array, xte::type<type[size]> const& array) -> xte::string {
-										xte::string item_names;
-										for (auto&& item : array) {
-											if (item_names.size()) {
-												item_names += ", ";
-											}
-											if constexpr (std::is_array_v<type>) {
-												item_names += name_of_array(item);
-											} else {
-												item_names += name_of(std::meta::reflect_constant(item), ctx_none);
-											}
-										}
-										return "[" + item_names + "]";
-									})(value.[:member:]);
+								member_names += "." + xte::string(std::meta::identifier_of(member_info)) + "=";
+								if constexpr (std::meta::is_array_type(std::meta::type_of(member_info))) {
+									member_names += name_of::value(std::meta::reflect_constant_array([:value_info:].[:member_info:]));
 								} else {
-									member_names += name_of(std::meta::reflect_constant(value.[:member:]), ctx_none);
+									member_names += name_of::value(std::meta::reflect_constant([:value_info:].[:member_info:]));
 								}
 							}
-							return name_of(type, ctx_prefix) + "{" + member_names + "}";
+							return name_of::type(type_info) + "{" + member_names + "}";
 						}
-					}))[0],
-					{ std::meta::reflect_constant(name_of), info, std::meta::reflect_constant(ctx) }
+					})::operator(),
+					{ std::meta::reflect_constant(value_info) }
 				))();
 			}
+			static consteval xte::string ns(std::meta::info ns_info) noexcept {
+				if (ns_info == ^^::) {
+					return "::";
+				}
+				return name_of::scope_of(ns_info) + (std::meta::has_identifier(ns_info) ? xte::string(std::meta::identifier_of(ns_info)) : "<anonymous>");
+			}
+			static consteval xte::string var(std::meta::info var_info) noexcept {
+				xte::string var_name;
+				if (std::meta::has_template_arguments(var_info)) {
+					var_name = xte::string(std::meta::identifier_of(std::meta::template_of(var_info))) + name_of::targs_of(var_info);
+				} else {
+					var_name = std::meta::identifier_of(var_info);
+				}
+				return name_of::scope_of(var_info) + var_name;
+			}
+		};
+		return xte::string_view(std::define_static_string(([&] -> xte::string {
+			if (std::meta::is_value(info) || std::meta::is_object(info)) {
+				return name_of::value(info);
+			}
+			if (std::meta::is_annotation(info)) {
+				return "[[=" + name_of::value(std::meta::constant_of(info)) + "]]";
+			}
+			if (std::meta::is_function(info) || std::meta::is_function_template(info)) {
+				xte::string func_name = name_of::func(info);
+				if (!std::meta::is_function_template(info)
+					&& !std::meta::is_constructor(info)
+					&& !std::meta::is_destructor(info)
+					&& !std::meta::is_conversion_function(info))
+				{
+					func_name.prepend(name_of::type(std::meta::return_type_of(info)) + " ");
+				}
+				if (std::meta::is_explicit(info)) {
+					func_name.prepend("explicit ");
+				}
+				if (std::meta::is_noexcept(info)) {
+					func_name += " noexcept";
+				}
+				return func_name;
+			}
+			if (std::meta::is_type(info)) {
+				return name_of::type(info);
+			}
+			if (std::meta::is_namespace(info)) {
+				return name_of::ns(info);
+			}
+			if (std::meta::is_variable(info) || std::meta::is_enumerator(info)) {
+				return name_of::var(info);
+			}
+			if (std::meta::is_template(info)) {
+				return name_of::scope_of(info) + std::meta::identifier_of(info) + "<...>";
+			}
 			throw std::meta::exception("reflection does not represent a nameable entity", info);
-		})(info, ctx_none)));
+		})()));
 	}
 }
 

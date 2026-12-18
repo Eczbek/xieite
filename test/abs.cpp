@@ -7,6 +7,6 @@ static_assert(xte::abs(0) == 0);
 static_assert(xte::abs(-1) == 1);
 static_assert(xte::abs(xte::lowest<int>) == (xte::highest<int> + 1u));
 
-#if XTE_HAS_INT_8
+#if XTE_HAS_INT8
 static_assert(xte::abs(xte::lowest<xte::i8>) == xte::u8(128));
 #endif

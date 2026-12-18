@@ -101,14 +101,14 @@ namespace xte {
 		{
 			static constexpr xte::uz buffer_size = 256;
 			auto f = [&](auto&& data) -> decltype(auto) {
-				for (xte::uz i = 0; i < this->size(); ++i) {
+				for (xte::uz i = 0; i < this->_size; ++i) {
 					data[i] = (*this)[i];
 				}
 				return XTE_FWD(func)(static_cast<char_type const*>(data), XTE_FWD(args)...);
 			};
-			return ((this->size() + 1) < buffer_size)
+			return ((this->_size + 1) < buffer_size)
 				? f(typename[:^^char_type[buffer_size]:] {})
-				: f(xte::ptr<char_type[]>::make(this->size() + 1));
+				: f(xte::ptr<char_type[]>::make(this->_size + 1));
 		}
 
 		[[nodiscard]] constexpr char_type const* begin() const noexcept {
@@ -159,6 +159,14 @@ namespace xte {
 			return (index < this->_size) ? xte::string_view_base<char_type>(this->_data + index, xte::min(this->_size - index, size)) : "";
 		}
 
+		constexpr xte::string_view_base<char_type>& drop_prefix(xte::uz size) & noexcept {
+			return *this = this->subview(size);
+		}
+
+		constexpr xte::string_view_base<char_type>& drop_suffix(xte::uz size) & noexcept {
+			return *this = (size < this->_size) ? this->subview(0, this->_size - size) : "";
+		}
+
 		[[nodiscard]] constexpr bool contains(xte::string_view_base<char_type> pattern) const noexcept {
 			return ~this->find(pattern);
 		}
@@ -167,8 +175,24 @@ namespace xte {
 			return ~this->find(c);
 		}
 
+		[[nodiscard]] constexpr bool starts_with(xte::string_view_base<char_type> pattern) const noexcept {
+			return this->subview(0, pattern.size()) == pattern;
+		}
+
+		[[nodiscard]] constexpr bool starts_with(char_type c) const noexcept {
+			return this->_size && (this->front() == c);
+		}
+
+		[[nodiscard]] constexpr bool ends_with(xte::string_view_base<char_type> pattern) const noexcept {
+			return (pattern.size() < this->_size) && (this->subview(this->_size - pattern.size()) == pattern);
+		}
+
+		[[nodiscard]] constexpr bool ends_with(char_type c) const noexcept {
+			return this->_size && (this->back() == c);
+		}
+
 		[[nodiscard]] constexpr xte::uz find(xte::string_view_base<char_type> pattern) const noexcept {
-			if (pattern.size() <= this->size()) {
+			if (pattern.size() <= this->_size) {
 				xte::uz period = ([&] -> xte::uz {
 					xte::uz critical = 0;
 					xte::uz repeat = 0;
@@ -191,7 +215,7 @@ namespace xte {
 					}
 					return 1;
 				})();
-				for (xte::uz i = 0; i <= (this->size() - pattern.size()); i += period) {
+				for (xte::uz i = 0; i <= (this->_size - pattern.size()); i += period) {
 					if (std::is_eq(xte::range_compare(this->subview(i, pattern.size()), pattern))) {
 						return i;
 					}
@@ -210,7 +234,7 @@ namespace xte {
 		}
 
 		[[nodiscard]] constexpr xte::uz find_last(xte::string_view_base<char_type> pattern) const noexcept {
-			if (pattern.size() <= this->size()) {
+			if (pattern.size() <= this->_size) {
 				xte::uz period = ([&] -> xte::uz {
 					xte::uz critical = 0;
 					xte::uz repeat = 0;
@@ -233,7 +257,7 @@ namespace xte {
 					}
 					return 1;
 				})();
-				for (xte::uz i = this->size(); i >= pattern.size(); i -= period) {
+				for (xte::uz i = this->_size; i >= pattern.size(); i -= period) {
 					if (std::is_eq(xte::range_compare(this->subview(i - pattern.size(), pattern.size()), pattern))) {
 						return i - pattern.size();
 					}

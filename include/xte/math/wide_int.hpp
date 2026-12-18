@@ -346,22 +346,22 @@ namespace xte {
 }
 
 namespace xte::literal::wide_int {
-#	if XTE_HAS_INT_8
+#	if XTE_HAS_INT8
 	[[nodiscard]] consteval xte::wide_int<xte::u8> operator""_w16(unsigned long long x) noexcept {
 		return xte::wide_int<xte::u8>(x);
 	}
 #	endif
-#	if XTE_HAS_INT_16
+#	if XTE_HAS_INT16
 	[[nodiscard]] consteval xte::wide_int<xte::u16> operator""_w32(unsigned long long x) noexcept {
 		return xte::wide_int<xte::u16>(x);
 	}
 #	endif
-#	if XTE_HAS_INT_32
+#	if XTE_HAS_INT32
 	[[nodiscard]] consteval xte::wide_int<xte::u32> operator""_w64(unsigned long long x) noexcept {
 		return xte::wide_int<xte::u32>(x);
 	}
 #	endif
-#	if XTE_HAS_INT_64
+#	if XTE_HAS_INT64
 	template<char... digits>
 	[[nodiscard]] consteval xte::wide_int<xte::u64> operator""_w128() noexcept {
 		return DETAIL_XTE::wide_int::parse<xte::wide_int<xte::u64>, digits...>();

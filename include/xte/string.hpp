@@ -194,6 +194,22 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).contains(c);
 		}
 
+		[[nodiscard]] constexpr bool starts_with(xte::string_view_base<char_type> pattern) const noexcept {
+			return xte::string_view_base<char_type>(*this).starts_with(pattern);
+		}
+
+		[[nodiscard]] constexpr bool starts_with(char_type c) const noexcept {
+			return xte::string_view_base<char_type>(*this).starts_with(c);
+		}
+
+		[[nodiscard]] constexpr bool ends_with(xte::string_view_base<char_type> pattern) const noexcept {
+			return xte::string_view_base<char_type>(*this).ends_with(pattern);
+		}
+
+		[[nodiscard]] constexpr bool ends_with(char_type c) const noexcept {
+			return xte::string_view_base<char_type>(*this).ends_with(c);
+		}
+
 		[[nodiscard]] constexpr xte::uz find(xte::string_view_base<char_type> pattern) const noexcept {
 			return xte::string_view_base<char_type>(*this).find(pattern);
 		}
@@ -505,17 +521,7 @@ namespace xte {
 		}
 
 		template<std::ranges::input_range range_type = xte::string_view_base<char_type>>
-		constexpr void insert_range(xte::uz index, range_type&& range) noexcept(false)
-			requires xte::is_constructible<char_type, decltype(xte::like<range_type>(*xte::as_lvalue(std::ranges::begin(range))))>
-		{
-			this->_data.insert_range(xte::min(index, this->size()), XTE_FWD(range));
-			if (!this->_data.size() || this->_data.back()) {
-				this->_data.append();
-			}
-		}
-
-		template<std::ranges::input_range range_type = xte::string_view_base<char_type>>
-		constexpr void insert_string(xte::uz index, range_type&& range) & noexcept(false)
+		constexpr void insert(xte::uz index, range_type&& range) & noexcept(false)
 			requires xte::is_constructible<char_type, decltype(xte::like<range_type>(*xte::as_lvalue(std::ranges::begin(range))))>
 		{
 			index = xte::min(index, this->size());
@@ -524,6 +530,16 @@ namespace xte {
 			xte::uz range_size = this->size() - old_size;
 			if (range_size && !this->_data[index + range_size - 1]) {
 				this->erase(index + range_size - 1);
+			}
+		}
+
+		template<std::ranges::input_range range_type = xte::string_view_base<char_type>>
+		constexpr void insert_range(xte::uz index, range_type&& range) noexcept(false)
+			requires xte::is_constructible<char_type, decltype(xte::like<range_type>(*xte::as_lvalue(std::ranges::begin(range))))>
+		{
+			this->_data.insert_range(xte::min(index, this->size()), XTE_FWD(range));
+			if (!this->_data.size() || this->_data.back()) {
+				this->_data.append();
 			}
 		}
 
@@ -542,13 +558,27 @@ namespace xte {
 		}
 
 		template<typename range_type = xte::string_view_base<char_type>>
+		constexpr auto append(range_type&& range) & XTE_RETURNS(
+			this->insert(-1uz, XTE_FWD(range))
+		)
+
+		template<typename range_type = xte::string_view_base<char_type>>
 		constexpr auto append_range(range_type&& range) & XTE_RETURNS(
 			this->insert_range(-1uz, XTE_FWD(range))
 		)
 
+		constexpr void prepend(char_type c = '\0') & noexcept(false) {
+			this->insert(0, c);
+		}
+
 		template<typename range_type = xte::string_view_base<char_type>>
-		constexpr auto append_string(range_type&& range) & XTE_RETURNS(
-			this->insert_string(-1uz, XTE_FWD(range))
+		constexpr auto prepend(range_type&& range) & XTE_RETURNS(
+			this->insert(0, XTE_FWD(range))
+		)
+
+		template<typename range_type = xte::string_view_base<char_type>>
+		constexpr auto prepend_range(range_type&& range) & XTE_RETURNS(
+			this->insert_range(0, XTE_FWD(range))
 		)
 
 		constexpr char_type pop_back() noexcept {
@@ -567,7 +597,7 @@ namespace xte {
 		}
 
 		[[nodiscard]] friend constexpr auto operator+(xte::req_not<[]<xte::is_derived_from<xte::string_base<char_type, allocator_type>>>{}> auto&& lhs, xte::string_base<char_type, allocator_type> rhs) XTE_RETURNS(
-			rhs.insert_string(0, XTE_FWD(lhs)),
+			rhs.insert(0, XTE_FWD(lhs)),
 			auto(xte::as_xvalue(rhs))
 		)
 
@@ -577,7 +607,7 @@ namespace xte {
 		}
 
 		constexpr auto operator+=(auto&& rhs) XTE_RETURNS(
-			this->append_string(XTE_FWD(rhs)),
+			this->append(XTE_FWD(rhs)),
 			*this
 		)
 

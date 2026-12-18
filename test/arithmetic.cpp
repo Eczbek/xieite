@@ -13,7 +13,7 @@ static_assert(xte::add(3) == 3);
 static_assert(xte::add(1, 2, 3) == 6);
 static_assert(xte::add(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) == 55);
 static_assert(xte::add(-1u, 1u) == 0u);
-#if XTE_HAS_INT_8
+#if XTE_HAS_INT8
 static_assert(xte::add(255_u8, 1_u8) == 0_u8);
 #endif
 
@@ -24,7 +24,7 @@ static_assert(xte::sub(3) == 3);
 static_assert(xte::sub(3, 2, 1) == 0);
 static_assert(xte::sub(10, 9, 8, 7, 6, 5, 4, 3, 2, 1) == -35);
 static_assert(xte::sub(0u, 1u) == -1u);
-#if XTE_HAS_INT_8
+#if XTE_HAS_INT8
 static_assert(xte::sub(0_u8, 1_u8) == 255_u8);
 #endif
 
@@ -35,7 +35,7 @@ static_assert(xte::mul(3) == 3);
 static_assert(xte::mul(1, 2, 3) == 6);
 static_assert(xte::mul(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) == 3628800);
 static_assert(xte::mul(-1u, 2u) == (-1u << 1));
-#if XTE_HAS_INT_8
+#if XTE_HAS_INT8
 static_assert(xte::mul(255_u8, 2_u8) == 254_u8);
 #endif
 
@@ -47,7 +47,7 @@ static_assert(xte::div(1, 2) == 0);
 static_assert(xte::div(64, 4, 2) == 8);
 static_assert(xte::div(xte::highest<int>, -1) == (xte::lowest<int> + 1));
 static_assert(xte::div(xte::lowest<int>, -1, -1) == xte::lowest<int>);
-#if XTE_HAS_INT_8
+#if XTE_HAS_INT8
 static_assert(xte::div(255_u8, 2_u8) == 127_u8);
 #endif
 

@@ -33,72 +33,72 @@
 #		include <stdint.h>
 #	endif
 #
-#	define XTE_HAS_INT_PTR 0
-#	define XTE_HAS_INT_8 0
-#	define XTE_HAS_INT_16 0
-#	define XTE_HAS_INT_32 0
-#	define XTE_HAS_INT_64 0
-#	define XTE_HAS_INT_128 0
-#	define XTE_HAS_FLOAT_16 0
-#	define XTE_HAS_FLOAT_32 0
-#	define XTE_HAS_FLOAT_64 0
-#	define XTE_HAS_FLOAT_128 0
-#	define XTE_HAS_BFLOAT_16 0
+#	define XTE_HAS_INTPTR 0
+#	define XTE_HAS_INT8 0
+#	define XTE_HAS_INT16 0
+#	define XTE_HAS_INT32 0
+#	define XTE_HAS_INT64 0
+#	define XTE_HAS_INT128 0
+#	define XTE_HAS_FLOAT16 0
+#	define XTE_HAS_FLOAT32 0
+#	define XTE_HAS_FLOAT64 0
+#	define XTE_HAS_FLOAT128 0
+#	define XTE_HAS_BFLOAT16 0
 #	define XTE_HAS_SEQ_ITER 0
 #
 #	ifdef INTPTR_MAX
-#		undef XTE_HAS_INT_PTR
-#		define XTE_HAS_INT_PTR 1
+#		undef XTE_HAS_INTPTR
+#		define XTE_HAS_INTPTR 1
 #	endif
 #
 #	ifdef INT8_MAX
-#		undef XTE_HAS_INT_8
-#		define XTE_HAS_INT_8 1
+#		undef XTE_HAS_INT8
+#		define XTE_HAS_INT8 1
 #	endif
 #
 #	ifdef INT16_MAX
-#		undef XTE_HAS_INT_16
-#		define XTE_HAS_INT_16 1
+#		undef XTE_HAS_INT16
+#		define XTE_HAS_INT16 1
 #	endif
 #
 #	ifdef INT32_MAX
-#		undef XTE_HAS_INT_32
-#		define XTE_HAS_INT_32 1
+#		undef XTE_HAS_INT32
+#		define XTE_HAS_INT32 1
 #	endif
 #
 #	ifdef INT64_MAX
-#		undef XTE_HAS_INT_64
-#		define XTE_HAS_INT_64 1
+#		undef XTE_HAS_INT64
+#		define XTE_HAS_INT64 1
 #	endif
 #
 #	ifdef __SIZEOF_INT128__
-#		undef XTE_HAS_INT_128
-#		define XTE_HAS_INT_128 1
+#		undef XTE_HAS_INT128
+#		define XTE_HAS_INT128 1
 #	endif
 #
 #	ifdef __STDCPP_FLOAT16_T__
-#		undef XTE_HAS_FLOAT_16
-#		define XTE_HAS_FLOAT_16 1
+#		undef XTE_HAS_FLOAT16
+#		define XTE_HAS_FLOAT16 1
 #	endif
 #
 #	ifdef __STDCPP_FLOAT32_T__
-#		undef XTE_HAS_FLOAT_32
-#		define XTE_HAS_FLOAT_32 1
+#		undef XTE_HAS_FLOAT32
+#		define XTE_HAS_FLOAT32 1
 #	endif
 #
 #	ifdef __STDCPP_FLOAT64_T__
-#		undef XTE_HAS_FLOAT_64
-#		define XTE_HAS_FLOAT_64 1
+#		undef XTE_HAS_FLOAT64
+#		define XTE_HAS_FLOAT64 1
 #	endif
 #
 #	ifdef __STDCPP_FLOAT128_T__
-#		undef XTE_HAS_FLOAT_128
-#		define XTE_HAS_FLOAT_128 1
+#		undef XTE_HAS_FLOAT128
+#		define XTE_HAS_FLOAT128 1
 #	endif
 #
 #	ifdef __STDCPP_BFLOAT16_T__
-#		undef XTE_HAS_BFLOAT_16
-#		define XTE_HAS_BFLOAT_16 1
+#		undef XTE_HAS_BFLOAT16
+#		define XTE_HAS_BFLOAT16 1
 #	endif
 #
 #	define DETAIL_XTE_HAS_SEQ_ITER() DETAIL_XTE_HAS_SEQ_ITER_

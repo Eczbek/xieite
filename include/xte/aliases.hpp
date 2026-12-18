@@ -8,7 +8,7 @@
 namespace xte {
 	using uz = decltype(0uz);
 	using iz = decltype(0z);
-#	if XTE_HAS_INT_PTR
+#	if XTE_HAS_INTPTR
 	using uptr = std::uintptr_t;
 	using iptr = std::intptr_t;
 #	endif
@@ -16,39 +16,39 @@ namespace xte {
 	using iptrdiff = decltype(static_cast<int*>(nullptr) - static_cast<int*>(nullptr));
 	using umax = std::uintmax_t;
 	using imax = std::intmax_t;
-#	if XTE_HAS_INT_8
+#	if XTE_HAS_INT8
 	using u8 = std::uint8_t;
 	using i8 = std::int8_t;
 #	endif
-#	if XTE_HAS_INT_16
+#	if XTE_HAS_INT16
 	using u16 = std::uint16_t;
 	using i16 = std::int16_t;
 #	endif
-#	if XTE_HAS_INT_32
+#	if XTE_HAS_INT32
 	using u32 = std::uint32_t;
 	using i32 = std::int32_t;
 #	endif
-#	if XTE_HAS_INT_64
+#	if XTE_HAS_INT64
 	using u64 = std::uint64_t;
 	using i64 = std::int64_t;
 #	endif
-#	if XTE_HAS_INT_128
+#	if XTE_HAS_INT128
 	__extension__ using u128 = unsigned __int128;
 	__extension__ using i128 = __int128;
 #	endif
-#	if XTE_HAS_FLOAT_16
+#	if XTE_HAS_FLOAT16
 	using f16 = decltype(0.0f16);
 #	endif
-#	if XTE_HAS_FLOAT_32
+#	if XTE_HAS_FLOAT32
 	using f32 = decltype(0.0f32);
 #	endif
-#	if XTE_HAS_FLOAT_64
+#	if XTE_HAS_FLOAT64
 	using f64 = decltype(0.0f64);
 #	endif
-#	if XTE_HAS_FLOAT_128
+#	if XTE_HAS_FLOAT128
 	using f128 = decltype(0.0f128);
 #	endif
-#	if XTE_HAS_BFLOAT_16
+#	if XTE_HAS_BFLOAT16
 	using bf16 = decltype(0.0bf16);
 #	endif
 }
