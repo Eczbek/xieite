@@ -1,54 +1,44 @@
 #ifndef DETAIL_XTE_HEADER_PREPROC_ENDIAN
 #	define DETAIL_XTE_HEADER_PREPROC_ENDIAN
 #
+#	include "../detect/arch.hpp"
+#	include "../detect/feature.hpp"
+#	include "../detect/platform.hpp"
+#	if XTE_HAS_INCLUDE(<endian.h>)
+#		include <endian.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<gulliver.h>)
+#		include <gulliver.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<libkern/OSByteOrder.h>)
+#		include <libkern/OSByteOrder.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<machine/endian.h>)
+#		include <machine/endian.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<sys/endian.h>)
+#		include <sys/endian.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<sys/isa_defs.h>)
+#		include <sys/isa_defs.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<sys/param.h>)
+#		include <sys/param.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<sys/types.h>)
+#		include <sys/types.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<sys/_endian.h>)
+#		include <sys/_endian.h>
+#	endif
+#	if XTE_HAS_INCLUDE(<winsock2.h>)
+#		include <winsock2.h>
+#	endif
+#
 #	define XTE_ENDIAN_BIG 0
 #	define XTE_ENDIAN_LITTLE 0
 #	define XTE_ENDIAN_BIG_WORD 0 // Honeywell 316
 #	define XTE_ENDIAN_LITTLE_WORD 0 // PDP-11
-#
-#	include "../detect/arch.hpp"
-#	include "../detect/feature.hpp"
-#	include "../detect/platform.hpp"
-#
-#	if XTE_HAS_INCLUDE(<endian.h>)
-#		include <endian.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<gulliver.h>)
-#		include <gulliver.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<libkern/OSByteOrder.h>)
-#		include <libkern/OSByteOrder.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<machine/endian.h>)
-#		include <machine/endian.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<sys/endian.h>)
-#		include <sys/endian.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<sys/isa_defs.h>)
-#		include <sys/isa_defs.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<sys/param.h>)
-#		include <sys/param.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<sys/types.h>)
-#		include <sys/types.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<sys/_endian.h>)
-#		include <sys/_endian.h>
-#	endif
-#
-#	if XTE_HAS_INCLUDE(<winsock2.h>)
-#		include <winsock2.h>
-#	endif
 #
 #	if (defined(BYTE_ORDER) && ((BYTE_ORDER) == (BIG_ENDIAN))) || defined(_BIG_ENDIAN) || defined(_BIG_ENDIAN__) || defined(_MIPSEB) || defined(__AARCH64EB__) || defined(__ARC_LITTLE_ENDIAN__) || defined(__ARMEB__) || defined(__BIGENDIAN__) || defined(__BIG_ENDIAN__) || (defined(__BYTE_ORDER) && ((__BYTE_ORDER) == (__BIG_ENDIAN))) || defined(__BYTE_ORDER_BIG_ENDIAN__) || (defined(__BYTE_ORDER__) && ((__BYTE_ORDER__) == (__ORDER_BIG_ENDIAN__))) || (defined(__FLOAT_WORD_ORDER__) && (__FLOAT_WORD_ORDER__ == (__ORDER_BIG_ENDIAN__))) || defined(__MICROBLAZEEB__) || defined(__MIPSEB) || defined(__MIPSEB__) || defined(__MOXIE_BIG_ENDIAN__) || defined(__RX_BIG_ENDIAN__) || defined(__THUMBEB__) || defined(__big_endian__) || defined(__nios2_big_endian__) || XTE_ARCH_AM29000 || XTE_ARCH_D10V || XTE_ARCH_D30V || XTE_ARCH_FUJITSU_FR_V || XTE_ARCH_FR30 || XTE_ARCH_IBM_SYSTEM_370 || XTE_ARCH_IBM_SYSTEM_390 || XTE_ARCH_IBM_Z || XTE_ARCH_IP2000 || XTE_ARCH_IQ2000 || XTE_ARCH_LATTICEMICO32 || XTE_ARCH_M32R || XTE_ARCH_MMIX || XTE_ARCH_MOTOROLA_68000 || XTE_ARCH_MOTOROLA_88000 || XTE_ARCH_MOTOROLA_HC11 || XTE_ARCH_MOTOROLA_M_CORE || XTE_ARCH_OPENRISC || XTE_ARCH_PA_RISC || XTE_ARCH_SPARC || XTE_PLATFORM_AIX || XTE_PLATFORM_IRIX || XTE_PLATFORM_SOLARIS
 #		undef XTE_ENDIAN_BIG

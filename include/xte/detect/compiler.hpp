@@ -592,11 +592,7 @@
 #	define XTE_COMPILER_Z88DK_PATCH 0
 #	define XTE_COMPILER_Z88DK_TWEAK 0
 #
-#	define XTE_COMPILER(NAME, OP, MAJOR, ...) \
-		DETAIL_XTE_COMPILER(OP, \
-			XTE_COMPILER_##NAME##_MAJOR, XTE_COMPILER_##NAME##_MINOR, XTE_COMPILER_##NAME##_PATCH, XTE_COMPILER_##NAME##_TWEAK, \
-			MAJOR, __VA_ARGS__ __VA_OPT__(,) 0, 0, 0 \
-		)
+#	define XTE_COMPILER(NAME, OP, MAJOR, ...) DETAIL_XTE_COMPILER(OP, XTE_COMPILER_##NAME##_MAJOR, XTE_COMPILER_##NAME##_MINOR, XTE_COMPILER_##NAME##_PATCH, XTE_COMPILER_##NAME##_TWEAK, MAJOR, __VA_ARGS__ __VA_OPT__(,) 0, 0, 0)
 #
 #	ifdef _ACC_
 #		undef XTE_COMPILER_ACC
@@ -1833,7 +1829,6 @@
 				|| ((LHS_MAJOR == (RHS_MAJOR)) && (LHS_MINOR OP (RHS_MINOR))) \
 				|| ((LHS_MINOR == (RHS_MINOR)) && (LHS_PATCH OP (RHS_PATCH))) \
 				|| ((LHS_PATCH == (RHS_PATCH)) && (LHS_TWEAK OP (RHS_TWEAK))))
-			
 #endif
 
 // https://github.com/cpredef/predef/blob/master/Compilers.md

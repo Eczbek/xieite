@@ -706,11 +706,7 @@
 #	define XTE_PLATFORM_ZETA_MINOR 0
 #	define XTE_PLATFORM_ZETA_PATCH 0
 #
-#	define XTE_PLATFORM(NAME, OP, MAJOR, ...) \
-		DETAIL_XTE_PLATFORM(OP, \
-			XTE_PLATFORM_##NAME##_MAJOR, XTE_PLATFORM_##NAME##_MINOR, XTE_PLATFORM_##NAME##_PATCH, \
-			MAJOR, __VA_ARGS__ __VA_OPT__(,) 0, 0 \
-		)
+#	define XTE_PLATFORM(NAME, OP, MAJOR, ...) DETAIL_XTE_PLATFORM(OP, XTE_PLATFORM_##NAME##_MAJOR, XTE_PLATFORM_##NAME##_MINOR, XTE_PLATFORM_##NAME##_PATCH, MAJOR, __VA_ARGS__ __VA_OPT__(,) 0, 0)
 #
 #	if defined(__has_include) && __has_include(<TargetConditionals.h>)
 #		include <TargetConditionals.h>
@@ -2083,7 +2079,6 @@
 			: (LHS_MAJOR OP (RHS_MAJOR)) \
 				|| ((LHS_MAJOR == (RHS_MAJOR)) && (LHS_MINOR OP (RHS_MINOR))) \
 				|| ((LHS_MINOR == (RHS_MINOR)) && (LHS_PATCH OP (RHS_PATCH))))
-			
 #endif
 
 // https://github.com/cpredef/predef/blob/master/OperatingSystems.md

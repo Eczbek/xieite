@@ -27,19 +27,19 @@ static_assert(xte::meta::name_of(^^double) == "double");
 static_assert(xte::meta::name_of(^^long double) == "long double");
 static_assert(xte::meta::name_of(^^decltype(nullptr)) == "std::nullptr_t");
 static_assert(xte::meta::name_of(^^decltype(^^::)) == "std::meta::info");
-#ifdef XTE_FEATURE_FLOAT16
+#ifdef XTE_HAS_FLOAT16
 static_assert(xte::meta::name_of(^^decltype(0.0f16)) == "std::float16_t");
 #endif
-#ifdef XTE_FEATURE_FLOAT32
+#ifdef XTE_HAS_FLOAT32
 static_assert(xte::meta::name_of(^^decltype(0.0f32)) == "std::float32_t");
 #endif
-#ifdef XTE_FEATURE_FLOAT64
+#ifdef XTE_HAS_FLOAT64
 static_assert(xte::meta::name_of(^^decltype(0.0f64)) == "std::float64_t");
 #endif
-#ifdef XTE_FEATURE_FLOAT128
+#ifdef XTE_HAS_FLOAT128
 static_assert(xte::meta::name_of(^^decltype(0.0f128)) == "std::float128_t");
 #endif
-#ifdef XTE_FEATURE_BFLOAT16
+#ifdef XTE_HAS_BFLOAT16
 static_assert(xte::meta::name_of(^^decltype(0.0bf16)) == "std::bfloat16_t");
 #endif
 #ifdef XTE_COMPILER_GCC

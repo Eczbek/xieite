@@ -242,11 +242,7 @@
 #	define XTE_ARCH_ZILOG_Z8000_MAJOR 0
 #	define XTE_ARCH_ZILOG_Z8000_MINOR 0
 #
-#	define XTE_ARCH(NAME, OP, MAJOR, ...) \
-		DETAIL_XTE_ARCH(OP, \
-			XTE_ARCH_##NAME##_MAJOR, XTE_ARCH_##NAME##_MINOR, \
-			MAJOR, __VA_ARGS__ __VA_OPT__(,) 0 \
-		)
+#	define XTE_ARCH(NAME, OP, MAJOR, ...) DETAIL_XTE_ARCH(OP, XTE_ARCH_##NAME##_MAJOR, XTE_ARCH_##NAME##_MINOR, MAJOR, __VA_ARGS__ __VA_OPT__(,) 0)
 #
 #	if defined(_ARM) || defined(_M_ARM) || defined(_M_ARM_NT) || defined(_M_ARMT) || defined(__ARM_ARCH) || defined(__ARM_ARCH__) || defined(__TARGET_ARM_ARCH) || defined(__TARGET_ARM_THUMB) || defined(__THUMBEB__) || defined(__THUMBEL__) || defined(__aarch32__) || defined(__arm) || defined(__arm__) || defined(__thumb__)
 #		undef XTE_ARCH_AARCH32

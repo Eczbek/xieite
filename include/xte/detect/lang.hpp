@@ -58,11 +58,7 @@
 #	define XTE_LANG_SLANG_MINOR 0
 #	define XTE_LANG_SLANG_PATCH 0
 #
-#	define XTE_LANG(NAME, OP, MAJOR, ...) \
-		DETAIL_XTE_LANG(OP, \
-			XTE_LANG_##NAME##_MAJOR, XTE_LANG_##NAME##_MINOR, XTE_LANG_##NAME##_PATCH, \
-			MAJOR, __VA_ARGS__ __VA_OPT__(,) 0, 0 \
-		)
+#	define XTE_LANG(NAME, OP, MAJOR, ...) DETAIL_XTE_LANG(OP, XTE_LANG_##NAME##_MAJOR, XTE_LANG_##NAME##_MINOR, XTE_LANG_##NAME##_PATCH, MAJOR, __VA_ARGS__ __VA_OPT__(,) 0, 0)
 #
 #	if defined(__STDC__) || defined(__STDC_VERSION__)
 #		undef XTE_LANG_C
