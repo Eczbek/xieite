@@ -227,3 +227,10 @@ static_assert(xte::meta::name_of(std::meta::annotations_of(^^S)[0]) == "[[=42]]"
 template<int> using Alias = int;
 static_assert(xte::meta::name_of(^^Alias) == "Alias<...>");
 static_assert(xte::meta::name_of(^^Alias<0>) == "int");
+
+struct members {
+	int x;
+	int f();
+};
+static_assert(xte::meta::name_of(std::meta::reflect_constant(&members::x)) == "&members::x");
+static_assert(xte::meta::name_of(std::meta::reflect_constant(&members::f)) == "&members::f");

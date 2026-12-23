@@ -8,6 +8,7 @@
 #	include "../escape.hpp"
 #	include "../fundamental_traits.hpp"
 #	include "../math/serialize.hpp"
+#	include "../meta/state.hpp"
 #	include "../meta/type.hpp"
 #	include "../string.hpp"
 #	include "../string_view.hpp"
@@ -567,16 +568,28 @@ namespace xte::meta {
 			}
 			static consteval xte::string value(std::meta::info value_info) noexcept {
 				return std::meta::extract<xte::type<xte::string()>*>(std::meta::substitute(
-					^^decltype([]<auto value_info> static -> xte::string {
-						static constexpr auto type_info = std::meta::remove_cv(std::meta::type_of(value_info));
+					^^decltype([]<std::meta::info value_info> static -> xte::string {
+						static constexpr std::meta::info type_info = std::meta::remove_cv(std::meta::type_of(value_info));
 						if constexpr (type_info == ^^bool) {
 							return [:value_info:] ? "true" : "false";
 						} else if constexpr (xte::is_char<typename[:type_info:]>) {
 							return xte::escape([:value_info:]);
 						} else if constexpr (xte::is_arithmetic<typename[:type_info:]>) {
 							return xte::stringify_number([:value_info:]);
-						} else if constexpr (std::meta::is_pointer_type(type_info) || (type_info == ^^decltype(nullptr))) {
+						} else if constexpr (type_info == ^^decltype(nullptr)) {
 							return "nullptr";
+						} else if constexpr (std::meta::is_pointer_type(type_info)) {
+							return name_of::address_of(value_info);
+						} else if constexpr (std::meta::is_member_pointer_type(type_info)) {
+							static constexpr std::meta::info class_info = xte::meta::class_type_of(type_info);
+							template for (constexpr std::meta::info member_info : std::define_static_array(std::meta::members_of(class_info, std::meta::access_context::unchecked()))) {
+								if constexpr (requires { &[:member_info:] == [:value_info:]; }) {
+									if constexpr (&[:member_info:] == [:value_info:]) {
+										return "&" + name_of::type(class_info) + "::" + std::meta::identifier_of(member_info);
+									}
+								}
+							}
+							return name_of::address_of(value_info);
 						} else if constexpr (std::meta::is_reflection_type(type_info)) {
 							xte::string info_name = xte::meta::name_of([:value_info:]);
 							return "^^" + ((std::meta::is_value([:value_info:]) && std::meta::is_reflection_type(std::meta::type_of([:value_info:]))) ? ("(" + info_name + ")") : info_name);
@@ -618,6 +631,28 @@ namespace xte::meta {
 						}
 					})::operator(),
 					{ std::meta::reflect_constant(value_info) }
+				))();
+			}
+			static consteval xte::string address_of(std::meta::info pointer_info) noexcept {
+				static constexpr auto addresses = xte::state<>.set<0uz>;
+				static constexpr auto get = []<auto* pointer> static -> xte::string {
+					if constexpr (pointer) {
+						xte::string name = xte::stringify_number(addresses.set<(addresses.get<[]{}> + 1)>.template get<> - 1, 16);
+						name.insert(0, xte::string(16 - name.size(), '0'));
+						return "<0x" + name + ">";
+					} else {
+						return "nullptr";
+					}
+				};
+				return std::meta::extract<xte::type<xte::string()>*>(std::meta::substitute(
+					^^decltype([]<auto* pointer> static -> xte::string {
+						if constexpr (std::meta::is_function_type(std::meta::remove_pointer(^^decltype(pointer)))) {
+							return get.operator()<pointer>();
+						} else {
+							return get.operator()<static_cast<void*>(pointer)>();
+						}
+					})::operator(),
+					{ pointer_info }
 				))();
 			}
 			static consteval xte::string ns(std::meta::info ns_info) noexcept {
