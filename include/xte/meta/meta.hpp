@@ -272,46 +272,7 @@ namespace xte::meta {
 				} else if (std::meta::is_destructor(func_info)) {
 					func_name = std::meta::has_identifier(class_info) ? ("~" + xte::string(std::meta::identifier_of(class_info))) : "<destructor>";
 				} else if (std::meta::is_conversion_function(func_info)) {
-					std::meta::info return_type_info = std::meta::return_type_of(func_info);
-					xte::string simple_type_name;
-					if (std::meta::is_lvalue_reference_type(return_type_info)) {
-						simple_type_name = "&";
-					} else if (std::meta::is_rvalue_reference_type(return_type_info)) {
-						simple_type_name = "&&";
-					}
-					return_type_info = std::meta::remove_reference(return_type_info);
-					while (true) {
-						if (std::meta::is_array_type(return_type_info) || std::meta::is_function_type(return_type_info)) {
-							simple_type_name.prepend("[:^^" + name_of::type(return_type_info) + ":]");
-							break;
-						}
-						if (std::meta::is_volatile_type(return_type_info)) {
-							simple_type_name.prepend(" volatile");
-							return_type_info = std::meta::remove_volatile(return_type_info);
-							continue;
-						}
-						if (std::meta::is_const_type(return_type_info)) {
-							simple_type_name.prepend(" const");
-							return_type_info = std::meta::remove_const(return_type_info);
-							continue;
-						}
-						if (std::meta::is_pointer_type(return_type_info)) {
-							simple_type_name.prepend("*");
-							return_type_info = std::meta::remove_pointer(return_type_info);
-							continue;
-						}
-						if (std::meta::is_member_pointer_type(return_type_info)) {
-							simple_type_name.prepend(name_of::type(xte::meta::class_type_of(return_type_info)) + "::*");
-							return_type_info = std::meta::dealias(xte::meta::member_type_of(return_type_info));
-							if (!std::meta::is_function_type(return_type_info)) {
-								simple_type_name.prepend(" ");
-							}
-							continue;
-						}
-						simple_type_name.prepend(name_of::type(return_type_info));
-						break;
-					}
-					func_name = "operator " + simple_type_name;
+					func_name = "operator " + name_of::simple_type(std::meta::return_type_of(func_info));
 				} else if (std::meta::is_conversion_function_template(func_info)) {
 					func_name = "operator ";
 				} else if (std::meta::is_operator_function(func_info) || std::meta::is_operator_function_template(func_info)) {
@@ -558,6 +519,47 @@ namespace xte::meta {
 					return xte::string(std::meta::display_string_of(type_info));
 				})() + extent_name;
 			}
+			static consteval xte::string simple_type(std::meta::info type_info) noexcept {
+				xte::string simple_type_name;
+				if (std::meta::is_lvalue_reference_type(type_info)) {
+					simple_type_name = "&";
+				} else if (std::meta::is_rvalue_reference_type(type_info)) {
+					simple_type_name = "&&";
+				}
+				type_info = std::meta::remove_reference(type_info);
+				while (true) {
+					if (std::meta::is_array_type(type_info) || std::meta::is_function_type(type_info)) {
+						simple_type_name.prepend("[:^^" + name_of::type(type_info) + ":]");
+						break;
+					}
+					if (std::meta::is_volatile_type(type_info)) {
+						simple_type_name.prepend(" volatile");
+						type_info = std::meta::remove_volatile(type_info);
+						continue;
+					}
+					if (std::meta::is_const_type(type_info)) {
+						simple_type_name.prepend(" const");
+						type_info = std::meta::remove_const(type_info);
+						continue;
+					}
+					if (std::meta::is_pointer_type(type_info)) {
+						simple_type_name.prepend("*");
+						type_info = std::meta::remove_pointer(type_info);
+						continue;
+					}
+					if (std::meta::is_member_pointer_type(type_info)) {
+						simple_type_name.prepend(name_of::type(xte::meta::class_type_of(type_info)) + "::*");
+						type_info = std::meta::dealias(xte::meta::member_type_of(type_info));
+						if (!std::meta::is_function_type(type_info)) {
+							simple_type_name.prepend(" ");
+						}
+						continue;
+					}
+					simple_type_name.prepend(name_of::type(type_info));
+					break;
+				}
+				return simple_type_name;
+			}
 			static consteval xte::string scope_of(std::meta::info info) noexcept {
 				if (std::meta::has_parent(info)) {
 					if (std::meta::info parent_info = std::meta::parent_of(info); parent_info != ^^::) {
@@ -649,7 +651,7 @@ namespace xte::meta {
 						if constexpr (std::meta::is_function_type(std::meta::remove_pointer(^^decltype(pointer)))) {
 							return get.operator()<pointer>();
 						} else {
-							return get.operator()<static_cast<void*>(pointer)>();
+							return get.operator()<static_cast<void const volatile*>(pointer)>();
 						}
 					})::operator(),
 					{ pointer_info }
@@ -685,7 +687,7 @@ namespace xte::meta {
 					&& !std::meta::is_destructor(info)
 					&& !std::meta::is_conversion_function(info))
 				{
-					func_name.prepend(name_of::type(std::meta::return_type_of(info)) + " ");
+					func_name.prepend(name_of::simple_type(std::meta::return_type_of(info)) + " ");
 				}
 				if (std::meta::is_explicit(info)) {
 					func_name.prepend("explicit ");

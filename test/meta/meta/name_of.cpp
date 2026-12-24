@@ -234,3 +234,6 @@ struct members {
 };
 static_assert(xte::meta::name_of(std::meta::reflect_constant(&members::x)) == "&members::x");
 static_assert(xte::meta::name_of(std::meta::reflect_constant(&members::f)) == "&members::f");
+
+int(*return_fptr())();
+static_assert(xte::meta::name_of(^^return_fptr) == "[:^^int():]* return_fptr()");
