@@ -469,6 +469,16 @@
 #endif
 #define XTE_COMPILER_FLANG_TWEAK 0
 #
+#ifdef __FTLC__
+#	define XTE_COMPILER_FTLC 1
+#else
+#	define XTE_COMPILER_FTLC 0
+#endif
+#define XTE_COMPILER_FTLC_MAJOR 0
+#define XTE_COMPILER_FTLC_MINOR 0
+#define XTE_COMPILER_FTLC_PATCH 0
+#define XTE_COMPILER_FTLC_TWEAK 0
+#
 #if defined(__CLANG_FUJITSU) || defined(__FCC__) || defined(__FCC_VERSION) || defined(__FCC_version__) || defined(__FUJITSU) || defined(__fcc__) || defined(__fcc_version)
 #	define XTE_COMPILER_FUJITSU_CPP 1
 #else
