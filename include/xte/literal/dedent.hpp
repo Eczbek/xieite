@@ -4,13 +4,13 @@
 #	include "../aliases.hpp"
 #	include "../compare.hpp"
 #	include "../make.hpp"
-#	include "../static_string_view.hpp"
+#	include "../static_string.hpp"
 #	include "../string_view.hpp"
 #	include <meta>
 #	include <ranges>
 
 namespace xte::literal::dedent {
-	template<xte::static_string_view raw>
+	template<xte::static_string raw>
 	[[nodiscard]] consteval xte::string_view operator""_dedent() noexcept {
 		return xte::string_view(std::define_static_string(([] {
 			auto lines = raw.between_any_of('\n', " \t\n")

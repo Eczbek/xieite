@@ -4,7 +4,7 @@
 #	include "./aliases.hpp"
 #	include "./macros.hpp"
 #	include "./sloc.hpp"
-#	include "./static_string_view.hpp"
+#	include "./static_string.hpp"
 #	include "./sys/is_tty.hpp"
 #	include <chrono>
 #	include <cstdio>
@@ -13,7 +13,7 @@
 #	include <print>
 
 namespace DETAIL_XTE::log {
-	template<xte::uz color, xte::static_string_view tag, typename... arg_types>
+	template<xte::uz color, xte::static_string tag, typename... arg_types>
 	struct impl {
 	public:
 		explicit impl(std::format_string<arg_types...> fmt, arg_types&&... args, xte::sloc sloc = {}) noexcept(false)
