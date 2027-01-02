@@ -354,7 +354,7 @@ namespace xte {
 		std::ranges::range<range_type>
 		&& xte::is_iter_noex<std::ranges::iterator_t<range_type>>
 		&& xte::is_sentinel_noex<std::ranges::sentinel_t<range_type>, std::ranges::iterator_t<range_type>>
-		&& requires(range_type range) {
+		&& requires(range_type& range) {
 			{ std::ranges::begin(range) } noexcept;
 			{ std::ranges::end(range) } noexcept;
 			{ std::ranges::cbegin(range) } noexcept;
@@ -368,6 +368,15 @@ namespace xte {
 			{ std::ranges::empty(range) } noexcept;
 			{ std::ranges::data(range) } noexcept;
 			{ std::ranges::cdata(range) } noexcept; };
+
+	template<std::ranges::range range_type>
+	constexpr auto iter_move_if_owned = [][[nodiscard]](auto&& iter) static noexcept -> decltype(auto) {
+		if constexpr (std::ranges::borrowed_range<range_type>) {
+			return *iter;
+		} else {
+			return std::ranges::iter_move(iter);
+		}
+	};
 }
 
 #endif
