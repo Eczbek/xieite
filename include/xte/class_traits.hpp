@@ -204,9 +204,9 @@ namespace xte {
 		&& requires(allocator_type allocator, std::allocator_traits<allocator_type>::pointer ptr, xte::uz size) {
 			typename allocator_type::value_type;
 			{ allocator.allocate(size) } -> xte::is_same<typename std::allocator_traits<allocator_type>::pointer>;
-			{ allocator.deallocate(ptr, size) } noexcept;
-			{ allocator == allocator } noexcept -> xte::is_same<bool>;
-			{ allocator != allocator } noexcept -> xte::is_same<bool>;
+			allocator.deallocate(ptr, size);
+			{ allocator == allocator } -> xte::is_same<bool>;
+			{ allocator != allocator } -> xte::is_same<bool>;
 		};
 
 	template<typename type>
