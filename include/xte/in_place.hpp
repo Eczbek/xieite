@@ -44,6 +44,8 @@ namespace xte {
 		(static_cast<decltype(lhs)&>(lhs = xte::drop_cvref<decltype(lhs)>()))
 		(xte::reconstruct(lhs))
 	)
+
+	inline constexpr struct {} private_tag;
 }
 
 #endif

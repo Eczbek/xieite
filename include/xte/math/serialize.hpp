@@ -110,7 +110,7 @@ namespace DETAIL_XTE::serialize {
 namespace xte {
 	constexpr auto stringify_number = []<xte::is_arithmetic arithmetic_type>[[nodiscard]](arithmetic_type x, [:^^arithmetic_type:] radix = 10, xte::serialize_config const& config = {}, xte::uz max_float_precision = 50) noexcept(false) -> xte::string {
 		if (xte::is_nan(x)) {
-			return config.nan;
+			return xte::string(config.nan);
 		}
 		if (xte::is_infinite(x)) {
 			return (x < 0) ? (xte::string(config.minus) + config.inf) : xte::string(config.inf);

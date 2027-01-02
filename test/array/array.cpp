@@ -159,7 +159,8 @@ static_assert(xte::is_constructible<xte::array<int>, std::from_range_t, std::vec
 static_assert(!xte::is_constructible<xte::array<non_constructible>, std::from_range_t, std::vector<non_constructible>>);
 static_assert(xte::is_constructible<xte::array<non_default_constructible>, std::from_range_t, std::vector<non_default_constructible>>);
 static_assert(xte::is_constructible<xte::array<non_copyable>, std::from_range_t, std::vector<non_copyable>>);
-static_assert(!xte::is_constructible<xte::array<non_movable>, std::from_range_t, std::vector<non_movable>>);
+static_assert(xte::is_constructible<xte::array<non_movable>, std::from_range_t, std::vector<non_movable>>);
+static_assert(!xte::is_constructible_noex<xte::array<non_movable>, std::from_range_t, std::vector<non_movable>>);
 static_assert(!xte::is_constructible_noex<xte::array<int>, std::from_range_t, std::vector<int>>);
 static_assert((xte::array<int>(std::from_range, std::vector<int>())).data() == nullptr);
 static_assert((xte::array<int>(std::from_range, std::vector<int>())).size() == 0);

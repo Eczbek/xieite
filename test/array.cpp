@@ -108,8 +108,9 @@ static_assert(([] {
 static_assert(([] {
 	xte::array<int> a;
 	a.reserve(10);
+	xte::uz capacity = a.capacity();
 	a.reserve(10);
-	return a.capacity() >= 20;
+	return (capacity >= 10) && (capacity == a.capacity());
 })());
 
 static_assert(([] {
@@ -247,6 +248,13 @@ static_assert(([] {
 	xte::array<int> a = { 0, 1, 2 };
 	a.append(3);
 	return a == xte::array<int> { 0, 1, 2, 3 };
+})());
+static_assert(([] {
+	xte::array<int> a;
+	a.append(0);
+	a.append(1);
+	a.append(2);
+	return a.size() == 3;
 })());
 
 static_assert(([] {

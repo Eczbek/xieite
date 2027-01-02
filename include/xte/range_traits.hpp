@@ -353,21 +353,7 @@ namespace xte {
 	concept is_range_noex =
 		std::ranges::range<range_type>
 		&& xte::is_iter_noex<std::ranges::iterator_t<range_type>>
-		&& xte::is_sentinel_noex<std::ranges::sentinel_t<range_type>, std::ranges::iterator_t<range_type>>
-		&& requires(range_type& range) {
-			{ std::ranges::begin(range) } noexcept;
-			{ std::ranges::end(range) } noexcept;
-			{ std::ranges::cbegin(range) } noexcept;
-			{ std::ranges::cend(range) } noexcept;
-			{ std::ranges::rbegin(range) } noexcept;
-			{ std::ranges::rend(range) } noexcept;
-			{ std::ranges::crbegin(range) } noexcept;
-			{ std::ranges::crend(range) } noexcept;
-			{ std::ranges::size(range) } noexcept;
-			{ std::ranges::ssize(range) } noexcept;
-			{ std::ranges::empty(range) } noexcept;
-			{ std::ranges::data(range) } noexcept;
-			{ std::ranges::cdata(range) } noexcept; };
+		&& xte::is_sentinel_noex<std::ranges::sentinel_t<range_type>, std::ranges::iterator_t<range_type>>;
 
 	template<std::ranges::range range_type>
 	constexpr auto iter_move_if_owned = [][[nodiscard]](auto&& iter) static noexcept -> decltype(auto) {

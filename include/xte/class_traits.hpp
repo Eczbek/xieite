@@ -201,10 +201,10 @@ namespace xte {
 	concept is_allocator =
 		xte::is_implicitly_copy_constructible_noex<allocator_type>
 		&& xte::is_implicitly_move_constructible_noex<allocator_type>
-		&& requires(allocator_type allocator, std::allocator_traits<allocator_type>::pointer ptr, xte::uz size) {
+		&& requires(allocator_type allocator, xte::uz size) {
 			typename allocator_type::value_type;
 			{ allocator.allocate(size) } -> xte::is_same<typename std::allocator_traits<allocator_type>::pointer>;
-			allocator.deallocate(ptr, size);
+			requires requires(std::allocator_traits<allocator_type>::pointer ptr) { allocator.deallocate(ptr, size); };
 			{ allocator == allocator } -> xte::is_same<bool>;
 			{ allocator != allocator } -> xte::is_same<bool>;
 		};

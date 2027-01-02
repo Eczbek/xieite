@@ -21,28 +21,80 @@
 #	include <string_view>
 
 namespace xte {
-	template<xte::is_char char_type, typename allocator_type = std::allocator<char_type>> // TODO: constrain allocator_type
-	struct string_base : xte::contiguous_container_aliases<char_type>, xte::dynamic_container_aliases<allocator_type> {
+	template<xte::is_char char_type, xte::is_allocator allocator_type = std::allocator<char_type>>
+	struct string_base
+		: xte::contiguous_container_aliases<char_type>
+		, xte::dynamic_container_aliases<allocator_type>
+	{
 	private:
 		xte::array<char_type, allocator_type> _data;
 
 	public:
 		[[nodiscard]] constexpr explicit(false) string_base() noexcept = default;
 
-		[[nodiscard]] constexpr explicit(false) string_base(xte::string_base<char_type, allocator_type> const& other) noexcept(false)
+		[[nodiscard]] constexpr explicit string_base(allocator_type const& allocator) noexcept
+			: _data(allocator)
+		{}
+
+		[[nodiscard]] constexpr explicit string_base(allocator_type&& allocator) noexcept
+			: _data(xte::as_xvalue(allocator))
+		{}
+
+		[[nodiscard]] constexpr explicit(false) string_base(xte::string_base<char_type, allocator_type> const& other)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			: _data(other._data)
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::string_base<char_type, allocator_type> const& other, [:^^allocator_type:] const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: _data(other._data, allocator)
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::string_base<char_type, allocator_type> const& other, [:^^allocator_type:]&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: _data(other._data, xte::as_xvalue(allocator))
 		{}
 
 		[[nodiscard]] constexpr explicit(false) string_base(xte::string_base<char_type, allocator_type>&& other) noexcept
 			: _data(xte::as_xvalue(other._data))
 		{}
 
-		[[nodiscard]] constexpr string_base(xte::string_view_base<char_type> view) noexcept(false)
+		[[nodiscard]] constexpr string_base(xte::string_base<char_type, allocator_type>&& other, allocator_type const& allocator) noexcept
+			: _data(xte::as_xvalue(other._data), allocator)
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::string_base<char_type, allocator_type>&& other, allocator_type&& allocator) noexcept
+			: _data(xte::as_xvalue(other._data), xte::as_xvalue(allocator))
+		{}
+
+		[[nodiscard]] constexpr explicit string_base(xte::string_view_base<char_type> view)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			: xte::string_base<char_type, allocator_type>(std::from_range, view)
 		{}
 
-		[[nodiscard]] constexpr explicit(false) string_base(xte::init_list<char_type> init_list) noexcept(false)
+		[[nodiscard]] constexpr string_base(xte::string_view_base<char_type> view, allocator_type const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(std::from_range, view, allocator)
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::string_view_base<char_type> view, allocator_type&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(std::from_range, view, xte::as_xvalue(allocator))
+		{}
+
+		[[nodiscard]] constexpr explicit(false) string_base(xte::init_list<char_type> init_list)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			: xte::string_base<char_type, allocator_type>(std::from_range, xte::as_xvalue(init_list))
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::init_list<char_type> init_list, allocator_type const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(std::from_range, xte::as_xvalue(init_list), allocator)
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::init_list<char_type> init_list, allocator_type&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(std::from_range, xte::as_xvalue(init_list), xte::as_xvalue(allocator))
 		{}
 
 		[[nodiscard]] constexpr string_base(std::from_range_t, auto&& range) XTE_CONSTRUCTS(
@@ -50,18 +102,61 @@ namespace xte {
 			(this->_data.size() && this->_data.back()) ? this->_data.append() : void()
 		)
 
-		template<std::input_iterator iter_type>
-		[[nodiscard]] constexpr string_base(iter_type begin, std::sentinel_for<iter_type> auto end) XTE_CONSTRUCTS(
-			((xte::string_base<char_type, allocator_type>), (std::from_range, xte::as_lvalue(std::ranges::subrange(begin, end))))
+		[[nodiscard]] constexpr string_base(std::from_range_t, auto&& range, allocator_type const& allocator) XTE_CONSTRUCTS(
+			(_data, (std::from_range, XTE_FWD(range), allocator)),
+			(this->_data.size() && this->_data.back()) ? this->_data.append() : void()
 		)
 
-		[[nodiscard]] constexpr explicit(false) string_base(xte::is_implicitly_convertible_noex<char_type const*> auto&& range) noexcept(false) {
-			if (char_type const* data = range) do {
+		[[nodiscard]] constexpr string_base(std::from_range_t, auto&& range, allocator_type&& allocator) XTE_CONSTRUCTS(
+			(_data, (std::from_range, XTE_FWD(range), xte::as_xvalue(allocator))),
+			(this->_data.size() && this->_data.back()) ? this->_data.append() : void()
+		)
+
+		[[nodiscard]] constexpr string_base(std::input_iterator auto begin, std::sentinel_for<decltype(begin)> auto end)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(std::from_range, std::ranges::subrange(begin, end))
+		{}
+
+		[[nodiscard]] constexpr string_base(std::input_iterator auto begin, std::sentinel_for<decltype(begin)> auto end, allocator_type const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(std::from_range, std::ranges::subrange(begin, end), allocator)
+		{}
+
+		[[nodiscard]] constexpr string_base(std::input_iterator auto begin, std::sentinel_for<decltype(begin)> auto end, allocator_type&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(std::from_range, std::ranges::subrange(begin, end), xte::as_xvalue(allocator))
+		{}
+
+	private:
+		constexpr string_base(decltype(xte::private_tag), char_type const* data, auto&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: _data(XTE_FWD(allocator))
+		{
+			if (data) do {
 				this->_data.append(*data);
 			} while (*data++);
 		}
 
-		[[nodiscard]] constexpr string_base(char_type const* data, xte::uz size) noexcept(false) {
+	public:
+		[[nodiscard]] constexpr explicit(false) string_base(xte::is_implicitly_convertible_noex<char_type const*> auto&& range)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(xte::private_tag, XTE_FWD(range), allocator_type())
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::is_implicitly_convertible_noex<char_type const*> auto&& range, allocator_type const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(xte::private_tag, XTE_FWD(range), allocator)
+		{}
+
+		[[nodiscard]] constexpr string_base(xte::is_implicitly_convertible_noex<char_type const*> auto&& range, allocator_type&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(xte::private_tag, XTE_FWD(range), xte::as_xvalue(allocator))
+		{}
+
+	private:
+		constexpr string_base(decltype(xte::private_tag), char_type const* data, xte::uz size, auto&& allocator)
+			: _data(XTE_FWD(allocator))
+		{
 			this->_data.reserve_total(size);
 			while (size--) {
 				this->_data.append(*data++);
@@ -75,18 +170,64 @@ namespace xte {
 			}
 		}
 
+	public:
+		[[nodiscard]] constexpr string_base(char_type const* data, xte::uz size)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(xte::private_tag, data, size, allocator_type())
+		{}
+
+		[[nodiscard]] constexpr string_base(char_type const* data, xte::uz size, allocator_type const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(xte::private_tag, data, size, allocator)
+		{}
+
+		[[nodiscard]] constexpr string_base(char_type const* data, xte::uz size, allocator_type&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(xte::private_tag, data, size, xte::as_xvalue(allocator))
+		{}
+
 		template<xte::uz size>
-		[[nodiscard]] constexpr explicit(false) string_base(xte::type<char_type[size]> const& data) noexcept(false)
+		[[nodiscard]] constexpr explicit(false) string_base(xte::type<char_type[size]> const& data)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			: xte::string_base<char_type, allocator_type>(data, size)
 		{}
 
-		[[nodiscard]] constexpr explicit(false) string_base(xte::uz size, char_type fill = '\0') noexcept(false)
+		template<xte::uz size>
+		[[nodiscard]] constexpr string_base(xte::type<char_type[size]> const& data, allocator_type const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(data, size, allocator)
+		{}
+
+		template<xte::uz size>
+		[[nodiscard]] constexpr string_base(xte::type<char_type[size]> const& data, allocator_type&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: xte::string_base<char_type, allocator_type>(data, size, xte::as_xvalue(allocator))
+		{}
+
+		[[nodiscard]] constexpr explicit string_base(xte::uz size, char_type fill = '\0')
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			: _data(size, fill)
 		{
 			this->_data.append();
 		}
 
-		constexpr xte::string_base<char_type, allocator_type>& operator=(xte::string_base<char_type, allocator_type> const& other) & noexcept(false) {
+		[[nodiscard]] constexpr explicit string_base(xte::uz size, char_type fill, allocator_type const& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: _data(size, fill, allocator)
+		{
+			this->_data.append();
+		}
+
+		[[nodiscard]] constexpr explicit string_base(xte::uz size, char_type fill, allocator_type&& allocator)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+			: _data(size, fill, xte::as_xvalue(allocator))
+		{
+			this->_data.append();
+		}
+
+		constexpr xte::string_base<char_type, allocator_type>& operator=(xte::string_base<char_type, allocator_type> const& other) &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->_data = other._data;
 			return *this;
 		}
@@ -97,7 +238,8 @@ namespace xte {
 		}
 
 		template<std::ranges::input_range range_type>
-		constexpr auto operator=(range_type&& range) & noexcept(false)
+		constexpr auto operator=(range_type&& range) &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			requires (!xte::is_derived_from<range_type, xte::string_base<char_type, allocator_type>>
 				&& requires { static_cast<char_type>(xte::like<range_type>(*xte::as_lvalue(std::ranges::begin(range)))); })
 		{
@@ -118,6 +260,10 @@ namespace xte {
 
 		[[nodiscard]] constexpr xte::uz capacity() const noexcept {
 			return this->_data.capacity() - !!this->_data.capacity();
+		}
+
+		[[nodiscard]] constexpr allocator_type get_allocator() const noexcept {
+			return this->_data.get_allocator();
 		}
 
 		template<xte::uz rhs_size>
@@ -182,7 +328,8 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).subview(index, size);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> substr(xte::uz index, xte::uz size = -1uz) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> substr(xte::uz index, xte::uz size = -1uz) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; }) {
 			return (index < this->size()) ? xte::string_base<char_type, allocator_type>(this->begin() + index, this->begin() + index + xte::min(this->size() - index, size)) : "";
 		}
 
@@ -266,11 +413,15 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).after(c);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after(xte::string_view_base<char_type> pattern) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after(xte::string_view_base<char_type> pattern) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->after(pattern));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after(char_type c) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after(char_type c) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->after(c));
 		}
 
@@ -282,11 +433,15 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).after_last(c);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_last(xte::string_view_base<char_type> pattern) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_last(xte::string_view_base<char_type> pattern) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->after_last(pattern));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_last(char_type c) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_last(char_type c) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->after_last(c));
 		}
 
@@ -298,11 +453,15 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).after_any_of(c);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_any_of(xte::string_view_base<char_type> chars) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_any_of(xte::string_view_base<char_type> chars) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->after_any_of(chars));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_any_of(char_type c) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_after_any_of(char_type c) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->after_any_of(c));
 		}
 
@@ -314,11 +473,15 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).before(c);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before(xte::string_view_base<char_type> pattern) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before(xte::string_view_base<char_type> pattern) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->before(pattern));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before(char_type c) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before(char_type c) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->before(c));
 		}
 
@@ -330,11 +493,15 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).before_last(c);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_last(xte::string_view_base<char_type> pattern) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_last(xte::string_view_base<char_type> pattern) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->before_last(pattern));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_last(char_type c) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_last(char_type c) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->before_last(c));
 		}
 
@@ -346,11 +513,15 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).before_any_of(c);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_any_of(xte::string_view_base<char_type> chars) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_any_of(xte::string_view_base<char_type> chars) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->before_any_of(chars));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_any_of(char_type c) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_before_any_of(char_type c) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->before_any_of(c));
 		}
 
@@ -370,19 +541,27 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).between(start, end);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(char_type start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(char_type start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(xte::string_view_base<char_type> start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(xte::string_view_base<char_type> start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(char_type start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between(char_type start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between(start, end));
 		}
 
@@ -402,19 +581,27 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).between_first(start, end);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_first(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(char_type start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(char_type start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_first(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(xte::string_view_base<char_type> start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(xte::string_view_base<char_type> start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_first(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(char_type start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_first(char_type start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_first(start, end));
 		}
 
@@ -434,19 +621,27 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).between_last(start, end);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_last(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(char_type start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(char_type start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_last(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(xte::string_view_base<char_type> start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(xte::string_view_base<char_type> start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_last(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(char_type start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_last(char_type start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_last(start, end));
 		}
 
@@ -466,19 +661,27 @@ namespace xte {
 			return xte::string_view_base<char_type>(*this).between_any_of(start, end);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(xte::string_view_base<char_type> start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_any_of(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(char_type start, xte::string_view_base<char_type> end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(char_type start, xte::string_view_base<char_type> end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_any_of(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(xte::string_view_base<char_type> start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(xte::string_view_base<char_type> start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_any_of(start, end));
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(char_type start, char_type end) const noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> str_between_any_of(char_type start, char_type end) const
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			return xte::string_base<char_type, allocator_type>(this->between_any_of(start, end));
 		}
 
@@ -486,7 +689,9 @@ namespace xte {
 			this->_data.reset();
 		}
 
-		constexpr void resize(xte::uz size, char_type fill = '\0') & noexcept(false) {
+		constexpr void resize(xte::uz size, char_type fill = '\0') &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->reserve_total(size + 1);
 			while (this->size() < size) {
 				this->append(fill);
@@ -494,26 +699,36 @@ namespace xte {
 			this->erase(size, -1uz);
 		}
 
-		constexpr void reserve(xte::uz additional = 1) & noexcept(false) {
-			this->_data.reserve(additional);
+		constexpr void reserve(xte::uz additional_size = 1) &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
+			this->_data.reserve(additional_size);
 		}
 
-		constexpr void reserve_total(xte::uz total) & noexcept(false) {
-			this->_data.reserve_total(total + !!total);
+		constexpr void reserve_total(xte::uz total_size) &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
+			this->_data.reserve_total(total_size + !!total_size);
 		}
 
-		constexpr void reserve_and_init(xte::uz additional, xte::is_invocable<xte::uz(char_type*, xte::uz)> auto&& op) & noexcept(false) {
-			this->_data.reserve_and_init(additional, XTE_FWD(op));
+		constexpr void reserve_and_init(xte::uz additional_size, xte::is_invocable<xte::uz(char_type*, xte::uz)> auto&& op) &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
+			this->_data.reserve_and_init(additional_size, XTE_FWD(op));
 			if (this->_data.size() && this->_data.back()) {
 				this->_data.append();
 			}
 		}
 
-		constexpr void shrink_to_fit() & noexcept(false) {
+		constexpr void shrink_to_fit() &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->_data.shrink_to_fit();
 		}
 
-		constexpr void insert(xte::uz index, char_type c = '\0') & noexcept(false) {
+		constexpr void insert(xte::uz index, char_type c = '\0') &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->_data.insert(xte::min(index, this->size()), c);
 			if (this->_data.back()) {
 				this->_data.append();
@@ -521,7 +736,8 @@ namespace xte {
 		}
 
 		template<std::ranges::input_range range_type = xte::string_view_base<char_type>>
-		constexpr void insert(xte::uz index, range_type&& range) & noexcept(false)
+		constexpr void insert(xte::uz index, range_type&& range) &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			requires xte::is_constructible<char_type, decltype(xte::like<range_type>(*xte::as_lvalue(std::ranges::begin(range))))>
 		{
 			index = xte::min(index, this->size());
@@ -534,7 +750,8 @@ namespace xte {
 		}
 
 		template<std::ranges::input_range range_type = xte::string_view_base<char_type>>
-		constexpr void insert_range(xte::uz index, range_type&& range) noexcept(false)
+		constexpr void insert_range(xte::uz index, range_type&& range)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
 			requires xte::is_constructible<char_type, decltype(xte::like<range_type>(*xte::as_lvalue(std::ranges::begin(range))))>
 		{
 			this->_data.insert_range(xte::min(index, this->size()), XTE_FWD(range));
@@ -543,7 +760,9 @@ namespace xte {
 			}
 		}
 
-		constexpr void insert_fill(xte::uz index, xte::uz count, char_type fill) & noexcept(false) {
+		constexpr void insert_fill(xte::uz index, xte::uz count, char_type fill) &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->_data.insert_fill(xte::min(index, this->size()), count, fill);
 		}
 
@@ -553,7 +772,9 @@ namespace xte {
 			}
 		}
 
-		constexpr void append(char_type c = '\0') & noexcept(false) {
+		constexpr void append(char_type c = '\0') &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->insert(-1uz, c);
 		}
 
@@ -567,7 +788,9 @@ namespace xte {
 			this->insert_range(-1uz, XTE_FWD(range))
 		)
 
-		constexpr void prepend(char_type c = '\0') & noexcept(false) {
+		constexpr void prepend(char_type c = '\0') &
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->insert(0, c);
 		}
 
@@ -591,7 +814,9 @@ namespace xte {
 			auto(xte::as_xvalue(lhs += XTE_FWD(rhs)))
 		)
 
-		[[nodiscard]] friend constexpr xte::string_base<char_type, allocator_type> operator+(char_type lhs, xte::string_base<char_type, allocator_type> rhs) noexcept(false) {
+		[[nodiscard]] friend constexpr xte::string_base<char_type, allocator_type> operator+(char_type lhs, xte::string_base<char_type, allocator_type> rhs)
+			noexcept(requires(xte::uz n) { { rhs._allocator.allocate(n) } noexcept; })
+		{
 			rhs.insert(0, lhs);
 			return xte::as_xvalue(rhs);
 		}
@@ -601,7 +826,9 @@ namespace xte {
 			auto(xte::as_xvalue(rhs))
 		)
 
-		constexpr xte::string_base<char_type, allocator_type>& operator+=(char_type rhs) noexcept(false) {
+		constexpr xte::string_base<char_type, allocator_type>& operator+=(char_type rhs)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			this->append(rhs);
 			return *this;
 		}
@@ -611,7 +838,9 @@ namespace xte {
 			*this
 		)
 
-		constexpr void replace(xte::string_view_base<char_type> current, xte::string_view_base<char_type> with) noexcept(false) {
+		constexpr void replace(xte::string_view_base<char_type> current, xte::string_view_base<char_type> with)
+			noexcept(requires(xte::uz n) { { this->_allocator.allocate(n) } noexcept; })
+		{
 			xte::string_base<char_type, allocator_type> result;
 			xte::uz start = 0;
 			while (true) {
@@ -627,7 +856,9 @@ namespace xte {
 			*this = xte::as_xvalue(result);
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> quoted(this auto quoted, char_type delim = '"', char_type escape = '\\') noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> quoted(this auto quoted, char_type delim = '"', char_type escape = '\\')
+			noexcept(requires(xte::uz n) { { quoted._allocator.allocate(n) } noexcept; })
+		{
 			if (delim != escape) {
 				quoted.replace(escape, typename[:^^char_type[]:] { escape, escape });
 			}
@@ -635,7 +866,9 @@ namespace xte {
 			return delim + xte::as_xvalue(quoted) + delim;
 		}
 
-		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> unquoted(this auto unquoted, char_type delim = '"', char_type escape = '\\') noexcept(false) {
+		[[nodiscard]] constexpr xte::string_base<char_type, allocator_type> unquoted(this auto unquoted, char_type delim = '"', char_type escape = '\\')
+			noexcept(requires(xte::uz n) { { unquoted._allocator.allocate(n) } noexcept; })
+		{
 			if ((unquoted.size() > 1) && (unquoted.front() == delim) && (unquoted.back() == delim)) {
 				unquoted = unquoted.subview(1, unquoted.size() - 2);
 			}

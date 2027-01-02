@@ -593,7 +593,7 @@ namespace xte::meta {
 							}
 							return name_of::address_of(value_info);
 						} else if constexpr (std::meta::is_reflection_type(type_info)) {
-							xte::string info_name = xte::meta::name_of([:value_info:]);
+							auto info_name = xte::string(xte::meta::name_of([:value_info:]));
 							return "^^" + ((std::meta::is_value([:value_info:]) && std::meta::is_reflection_type(std::meta::type_of([:value_info:]))) ? ("(" + info_name + ")") : info_name);
 						} else if constexpr (std::meta::is_enum_type(type_info)) {
 							xte::string type_name = name_of::type(type_info);
