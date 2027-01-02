@@ -7,6 +7,7 @@
 #	include "./qual_traits.hpp"
 #	include <concepts>
 #	include <iterator>
+#	include <memory>
 #	include <meta>
 #	include <type_traits>
 
@@ -195,6 +196,18 @@ namespace xte {
 
 	template<typename func_type, typename signature_type>
 	concept is_invocable_lvalue = xte::is_invocable<func_type&, signature_type>;
+
+	template<typename allocator_type>
+	concept is_allocator =
+		xte::is_implicitly_copy_constructible_noex<allocator_type>
+		&& xte::is_implicitly_move_constructible_noex<allocator_type>
+		&& requires(allocator_type allocator, std::allocator_traits<allocator_type>::pointer ptr, xte::uz size) {
+			typename allocator_type::value_type;
+			{ allocator.allocate(size) } -> xte::is_same<typename std::allocator_traits<allocator_type>::pointer>;
+			{ allocator.deallocate(ptr, size) } noexcept;
+			{ allocator == allocator } noexcept -> xte::is_same<bool>;
+			{ allocator != allocator } noexcept -> xte::is_same<bool>;
+		};
 
 	template<typename type>
 		requires std::is_member_pointer_v<type>
