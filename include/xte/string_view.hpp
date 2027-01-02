@@ -513,4 +513,7 @@ struct std::formatter<xte::string_view> : std::formatter<std::string_view> {
 	}
 };
 
+template<typename char_type>
+constexpr bool std::ranges::enable_borrowed_range<xte::string_view_base<char_type>> = true;
+
 #endif
