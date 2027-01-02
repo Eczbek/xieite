@@ -5,6 +5,7 @@
 #	include "./detect/feature.hpp"
 #	include "./identity.hpp"
 #	include <concepts>
+#	include <ranges>
 
 namespace DETAIL_XTE::qual_traits {
 	template<typename type>
@@ -651,6 +652,15 @@ namespace xte {
 				return xte::as_const(x);
 			}
 		};
+
+	template<std::ranges::range range_type>
+	constexpr auto iter_move_if_owned = [][[nodiscard]](auto&& iter) static noexcept -> auto&& {
+		if constexpr (std::ranges::borrowed_range<range_type>) {
+			return *iter;
+		} else {
+			return std::ranges::iter_move(iter);
+		}
+	};
 }
 
 #endif
