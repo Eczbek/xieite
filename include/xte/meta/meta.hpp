@@ -674,12 +674,6 @@ namespace xte::meta {
 			}
 		};
 		return xte::string_view(std::define_static_string(([&] -> xte::string {
-			if (std::meta::is_value(info) || std::meta::is_object(info)) {
-				return name_of::value(info);
-			}
-			if (std::meta::is_annotation(info)) {
-				return "[[=" + name_of::value(std::meta::constant_of(info)) + "]]";
-			}
 			if (std::meta::is_function(info) || std::meta::is_function_template(info)) {
 				xte::string func_name = name_of::func(info);
 				if (!std::meta::is_function_template(info)
@@ -697,17 +691,23 @@ namespace xte::meta {
 				}
 				return func_name;
 			}
+			if (std::meta::is_template(info)) {
+				return name_of::scope_of(info) + std::meta::identifier_of(info) + "<...>";
+			}
 			if (std::meta::is_type(info)) {
 				return name_of::type(info);
 			}
 			if (std::meta::is_namespace(info)) {
 				return name_of::ns(info);
 			}
-			if (std::meta::is_variable(info) || std::meta::is_enumerator(info)) {
+			if (std::meta::is_variable(info) || std::meta::is_enumerator(info) || std::meta::is_class_member(info)) {
 				return name_of::var(info);
 			}
-			if (std::meta::is_template(info)) {
-				return name_of::scope_of(info) + std::meta::identifier_of(info) + "<...>";
+			if (std::meta::is_value(info) || std::meta::is_object(info)) {
+				return name_of::value(info);
+			}
+			if (std::meta::is_annotation(info)) {
+				return "[[=" + name_of::value(std::meta::constant_of(info)) + "]]";
 			}
 			throw std::meta::exception("reflection does not represent a nameable entity", info);
 		})()));
